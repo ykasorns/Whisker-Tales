@@ -74,3 +74,48 @@ Fight rules in plain scripts that also run headless (for balance bots and tests)
 Data in one file (`data/balance.gd`). Save: JSON with backup copy in user://.
 TH + EN. Only the VIBRATE permission (no prompt), no network, no SDKs: the store's data form is "nothing collected".
 Package id proposal: `com.kasorns.whiskertales` (YK must confirm before the first upload).
+
+
+# Version 2: ten chapters, growing Mochi, friends (YK, 2026-12-23)
+
+YK asked: think up a character upgrade system and a pet system, then go from 3 to 10
+chapters with monsters that fit each chapter's theme.
+
+## Story in one breath
+Someone pulled the threads out of the storybook: the Unraveler. Each boss keeps one of
+Mochi's friends shut in its chapter. Beat the boss, the friend comes home. Chapter 10 is
+the Unraveler.
+
+## Chapters (order of 1-3 is unchanged, old saves keep everything)
+| # | id | theme | foes (all fit the theme) | boss | friend |
+|---|---|---|---|---|---|
+| 1 | meadow | felt meadow | pompom, beetle, bee, snail | tangle | chick |
+| 2 | attic | midnight attic | moth, spool, spider, sock, cushion | mothqueen | mouse |
+| 3 | winter | wool winter | penguin, snowlet, sock (winter wool) | wolf | seal |
+| 4 | beach | button beach | crab, jelly, puffer | octopus | turtle |
+| 5 | bakery | sugar bakery | gummy, donut, cupcake | gingerking | piglet |
+| 6 | hollow | pumpkin hollow | bat, ghost, pumpkin | scarecrow | owl |
+| 7 | toybox | clockwork toy box | robot, top, jackbox | nutcracker | pup |
+| 8 | desert | needle desert | snake, cactus, scorpion | cobra (measuring tape) | fennec |
+| 9 | sky | cloud castle | crane, storm, balloon | kite dragon | dragonet |
+| 10 | stars | knitted stars | alien, ufo, comet | unraveler | starfox |
+Endless Tale opens after chapter 3 and walks through every chapter opened so far.
+
+## New fight pieces
+- Zone: a stitched circle that warns, then hurts (stomps, lobs, lightning, puddles). Always
+  a warning first; never more than the player can walk out of.
+- Behaviours are shared and set by numbers in balance.gd: hop, chase, charge, shoot, ring,
+  fly, roll, lob, leap, turret, blink, phase, strafe, march. Bosses are lists of moves.
+- Armour (snail, jack in his closed box): thrown yarn does 30%, a snap goes straight through.
+
+## Growing Mochi (one screen, "Mochi")
+1. Level: every page gives experience. A level gives a little of everything and 1 stitch.
+2. Skill quilt: 3 strips x 5 patches, bought with stitches, top to bottom. Each strip
+   changes how one verb feels: Throw, Snap, Pounce. No wrong choices: level 28 fills it.
+3. Sewing box: as before, buttons from bosses, now deeper (max 20).
+Gear (wardrobe) stays as it is: luck. Level is time. Quilt is choice. Buttons are bosses.
+
+## Friends
+One walks with Mochi, two once five are home. Each does one thing by itself, and it has to
+help the link-and-snap: gather, hold, open, heal, shield.
+Fed with yarn, no new currency. Level 1-10; at 5 a bow and a stronger trick.

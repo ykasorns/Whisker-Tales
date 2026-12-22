@@ -2,7 +2,7 @@ extends Node
 ## What Mochi owns. One JSON file, written to a new file first and with the last
 ## good copy kept beside it, so a crash while saving never loses the game.
 
-const VERSION := 1
+const VERSION := 2
 
 var data := {}
 ## Tests play on their own file and never touch a real one.
@@ -19,8 +19,16 @@ static func _path() -> String:
 	return "user://test.json"
 
 
+static func _zeros() -> Array:
+	var a := []
+	a.resize(Balance.CHAPTERS.size())
+	a.fill(0)
+	return a
+
+
 static func fresh() -> Dictionary:
-	return {"v": VERSION, "yarn": 0, "buttons": 0, "gear": {}, "worn": {}, "sewing": {}, "knits": 0, "open": 1, "best": [0, 0, 0], "won": [0, 0, 0],
+	return {"v": VERSION, "yarn": 0, "buttons": 0, "gear": {}, "worn": {}, "sewing": {}, "knits": 0, "open": 1, "best": _zeros(), "won": _zeros(),
+		"lv": 1, "xp": 0, "quilt": {}, "friends": {}, "with": [],
 		"endless": 0, "runs": 0, "carry": 0, "seen": {}, "last": 0, "music": 0.7, "sfx": 0.9, "buzz": true, "calm": false, "lang": "", "auto": false}
 
 
@@ -39,9 +47,7 @@ func read() -> void:
 			for k: String in data:
 				if d.has(k) and typeof(d[k]) == typeof(data[k]) or (d.has(k) and data[k] is int and d[k] is float):
 					data[k] = int(d[k]) if data[k] is int else d[k]
-			for k in ["best", "won"]:
-				if data[k].size() != 3:
-					data[k] = [0, 0, 0]
+			_upgrade(int(d.get("v", 1)) if d.get("v", 1) is float else 1)
 			break
 	if int(data.carry) > 0:  # the phone closed the game in the middle of a run
 		if int(data.runs) == 0:
@@ -53,6 +59,39 @@ func read() -> void:
 	if data.lang == "":
 		data.lang = "th" if OS.get_locale_language() == "th" else "en"
 	T.lang = data.lang
+
+
+## Brings a save from any older version up to date. Never takes anything away.
+func _upgrade(was: int) -> void:
+	for k in ["best", "won"]:  # version 1 knew three chapters
+		var a: Array = data[k]
+		for i in a.size():
+			a[i] = int(a[i]) if a[i] is float or a[i] is int else 0
+		while a.size() < Balance.CHAPTERS.size():
+			a.append(0)
+	for k in ["sewing", "quilt", "friends", "worn"]:  # JSON gives numbers back as floats
+		var m: Dictionary = data[k]
+		for id: String in m.keys():
+			if m[id] is float or m[id] is int:
+				m[id] = int(m[id])
+			else:
+				m.erase(id)
+	for id: String in data.friends.keys():
+		if not Balance.PETS.has(id):
+			data.friends.erase(id)
+	for id: String in data.quilt.keys():
+		if not Balance.SKILLS.has(id):
+			data.quilt.erase(id)
+	data.with = data.with.filter(func(id: Variant) -> bool: return id is String and data.friends.has(id))
+	data.open = clampi(int(data.open), 1, Balance.CHAPTERS.size())
+	data.v = VERSION
+	if was < 2:  # pages already read count as experience
+		for i in Balance.CHAPTERS.size():
+			for page in int(data.best[i]):
+				gain(Balance.page_xp(i, page == Balance.PAGES - 1))
+	for i in Balance.CHAPTERS.size():  # bosses beaten before there were friends
+		if int(data.won[i]) > 0:
+			meet(Balance.CHAPTERS[i].friend)
 
 
 func _parse(p: String) -> Variant:
@@ -166,15 +205,164 @@ func stats() -> Dictionary:
 		var r := worn(slot)
 		if r >= 0:
 			s[Balance.SLOTS[slot].stat] += Balance.gear_value(slot, r, level(slot + str(r)))
+	var up := 1.0 + Balance.LEVEL_GAIN * (int(data.lv) - 1)
+	for k in ["hp", "damage", "snap"]:
+		s[k] *= up
 	s.crit = minf(s.crit, 0.6)
+	s.skills = data.quilt.duplicate()
+	s.friends = along()
 	return s
+
+
+func along() -> Array:
+	var a := []
+	for id: String in data.with.slice(0, room()):
+		a.append({"id": id, "lv": friend(id)})
+	return a
 
 
 func look() -> Dictionary:
 	var h := worn("hat")
 	var c := worn("scarf")
 	var m := worn("mitt")
-	return {"hat": Balance.HATS[h] if h >= 0 else "", "scarf": Balance.CLOTH[c] if c >= 0 else "#2FA6A0", "mitt": Balance.CLOTH[m] if m >= 0 else ""}
+	return {"hat": Balance.HATS[h] if h >= 0 else "", "scarf": Balance.CLOTH[c] if c >= 0 else "#2FA6A0", "mitt": Balance.CLOTH[m] if m >= 0 else "", "friends": along()}
+
+
+# --- growing -----------------------------------------------------------------------
+
+## Adds experience. Returns how many levels that made.
+func gain(xp: int) -> int:
+	var ups := 0
+	data.xp = int(data.xp) + xp
+	while int(data.lv) < Balance.LEVEL_MAX and int(data.xp) >= Balance.level_cost(data.lv):
+		data.xp = int(data.xp) - Balance.level_cost(data.lv)
+		data.lv = int(data.lv) + 1
+		ups += 1
+	if int(data.lv) >= Balance.LEVEL_MAX:
+		data.xp = 0
+	return ups
+
+
+func skill(id: String) -> int:
+	return int(data.quilt.get(id, 0))
+
+
+## One stitch per level, until the whole quilt is sewn.
+func stitches() -> int:
+	var all := 0
+	var used := 0
+	for id: String in Balance.SKILLS:
+		all += Balance.SKILLS[id].max
+		used += skill(id)
+	return mini(int(data.lv) - 1, all) - used
+
+
+## A patch needs the one above it.
+func can_learn(id: String) -> bool:
+	var above := ""
+	for k: String in Balance.SKILLS:
+		if k == id:
+			break
+		if Balance.SKILLS[k].strip == Balance.SKILLS[id].strip:
+			above = k
+	return skill(id) < Balance.SKILLS[id].max and (above == "" or skill(above) > 0)
+
+
+func learn(id: String) -> bool:
+	if stitches() < 1 or not can_learn(id):
+		return false
+	data.quilt[id] = skill(id) + 1
+	write()
+	return true
+
+
+func unpick() -> void:
+	data.quilt = {}
+	write()
+
+
+# --- friends -----------------------------------------------------------------------
+
+func friend(id: String) -> int:  # level, 0 = still lost in the book
+	return int(data.friends.get(id, 0))
+
+
+func room() -> int:
+	return 2 if data.friends.size() >= Balance.SECOND_PET else 1
+
+
+## A friend comes home. Returns true the first time.
+func meet(id: String) -> bool:
+	if friend(id) > 0:
+		return false
+	data.friends[id] = 1
+	if data.with.size() < room():
+		data.with.append(id)
+	return true
+
+
+## Takes a friend along or lets it rest. With no room, the first one makes way.
+func walk_with(id: String) -> void:
+	if friend(id) == 0:
+		return
+	if id in data.with:
+		data.with.erase(id)
+	else:
+		while data.with.size() >= room():
+			data.with.pop_front()
+		data.with.append(id)
+	write()
+
+
+func feed(id: String) -> bool:
+	var lv := friend(id)
+	if lv == 0 or lv >= Balance.PET_MAX or int(data.yarn) < Balance.feed_cost(lv):
+		return false
+	data.yarn = int(data.yarn) - Balance.feed_cost(lv)
+	data.friends[id] = lv + 1
+	write()
+	return true
+
+
+func endless_open() -> bool:
+	return int(data.won[Balance.ENDLESS_AFTER - 1]) > 0 or int(data.open) > Balance.ENDLESS_AFTER
+
+
+func is_open(c: int) -> bool:
+	return endless_open() if c == Balance.ENDLESS else c < int(data.open)
+
+
+## Adds up what a run brought home.
+func finish(plan: RunPlan, won: bool) -> Dictionary:
+	if int(data.runs) == 0:  # the first run always pays for the first hat
+		plan.yarn = maxi(plan.yarn, Balance.knit_cost(0))
+	var out := {"won": won, "yarn": plan.yarn, "buttons": 0, "opened": "", "endless": false, "record": false, "friend": "", "xp": plan.xp, "lv": int(data.lv), "had": int(data.xp), "ups": 0}
+	data.runs = int(data.runs) + 1
+	data.yarn = int(data.yarn) + plan.yarn
+	data.carry = 0
+	var reached := plan.page + 1
+	var c := plan.chapter
+	if plan.endless:
+		out.record = reached > int(data.endless) and int(data.endless) > 0
+		out.buttons = (plan.page / Balance.PAGES) * (1 + (plan.worlds - 1) / 2)
+		data.endless = maxi(int(data.endless), reached)
+	else:
+		out.record = reached > int(data.best[c]) and int(data.best[c]) > 0 and not won
+		data.best[c] = maxi(int(data.best[c]), reached)
+		if won:
+			var first: bool = int(data.won[c]) == 0
+			out.buttons = 2 + c + (3 if first else 0)
+			data.won[c] = int(data.won[c]) + 1
+			if meet(Balance.CHAPTERS[c].friend):
+				out.friend = Balance.CHAPTERS[c].friend
+			if int(data.open) == c + 1 and c + 1 < Balance.CHAPTERS.size():
+				data.open = c + 2
+				out.opened = Balance.CHAPTERS[c + 1].id
+			out.endless = first and c == Balance.ENDLESS_AFTER - 1
+	data.buttons = int(data.buttons) + out.buttons
+	out.ups = gain(plan.xp)
+	write()
+	return out
 
 
 # --- away -----------------------------------------------------------------------

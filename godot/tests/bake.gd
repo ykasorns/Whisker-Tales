@@ -15,6 +15,6 @@ func _init() -> void:
 		var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = SIZE.y; cam.rotation_degrees.x = -90; cam.position.y = 5; vp.add_child(cam)
 		for i in 4: await process_frame
 		await RenderingServer.frame_post_draw
-		var im := vp.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); im.save_png("res://assets/ground/%s.png" % id)
+		var im := vp.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); im.save_webp("res://assets/ground/%s.webp" % id, true, 0.93)
 		vp.free()
 	quit()

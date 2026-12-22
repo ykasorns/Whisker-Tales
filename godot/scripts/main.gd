@@ -56,7 +56,7 @@ func _ready() -> void:
 	over.add_child(curl)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
-	chapter = clampi(int(Save.data.open) - 1, 0, 3)
+	chapter = int(Save.data.open) - 1
 	if Save.data.runs == 0:
 		begin(0)
 	else:
@@ -123,7 +123,7 @@ func home() -> void:
 
 func show_chapter(c: int) -> void:
 	chapter = c
-	var w := c if c < 3 else 0
+	var w := c if c < Balance.ENDLESS else 0
 	arena.set_theme(Balance.CHAPTERS[w].id, 11 + c)
 	arena.show_home(Save.look(), Balance.CHAPTERS[w].boss, int(Save.data.won[w]) > 0)
 
@@ -133,7 +133,8 @@ func show_chapter(c: int) -> void:
 func begin(c: int) -> void:
 	plan = RunPlan.new()
 	plan.tutorial = Save.data.runs == 0
-	plan.start(mini(c, 2), Save.stats(), c == 3)
+	plan.worlds = int(Save.data.open)
+	plan.start(c % Balance.ENDLESS, Save.stats(), c == Balance.ENDLESS)
 	hud.plan = plan
 	hud.set_yarn(0)
 	hud.set_auto(Save.data.auto)
@@ -158,7 +159,7 @@ func _page() -> void:
 	walked = 0.0
 	if plan.tutorial and plan.page == 0:
 		hud.hint = "drag"
-	Sound.music("boss" if plan.is_boss() else c.id)
+	Sound.music(("last" if c.boss == "unraveler" else "boss") if plan.is_boss() else c.id)
 	if plan.is_boss():
 		Sound.play("boss")
 	else:
@@ -195,6 +196,13 @@ func _listen(f: Fight) -> void:
 			Save.data.seen["tap"] = true
 			hud.hint = "")
 	f.hero_revived.connect(func() -> void: Sound.play("reveal3"))
+	f.hero_shielded.connect(func() -> void:
+		Sound.play("shield")
+		Sound.buzz(20))
+	f.friend_acted.connect(func(_p: Fight.Friend, _a: Vector2, _r: float) -> void: Sound.play("friend", randf_range(0.9, 1.15), 0.6))
+	f.zone_landed.connect(func(z: Fight.Zone) -> void:
+		if z.kind in ["lob", "bolt", "bomb", "stomp", "star"]:
+			Sound.play("land", randf_range(0.85, 1.1), 0.8 if z.kind == "stomp" else 0.5))
 	f.boom.connect(func(_a: Vector2, _r: float) -> void: Sound.play("boom", 1.2, 0.6))
 	f.boss_phase.connect(func(_b: Fight.Foe, _n: int) -> void: Sound.play("boss", 1.2))
 	f.wave_started.connect(func(i: int, _n: int) -> void:
@@ -204,7 +212,7 @@ func _listen(f: Fight) -> void:
 
 
 func _ended(won: bool) -> void:
-	plan.hp = fight.hp
+	plan.after(fight)
 	hud.hint = ""
 	hud.holding = false
 	state = "between"
@@ -247,31 +255,9 @@ func pick() -> void:
 
 ## Adds up what the run brought home and shows it.
 func _finish(won: bool) -> void:
-	var d: Dictionary = Save.data
-	if int(Save.data.runs) == 0:  # the first run always pays for the first hat
-		plan.yarn = maxi(plan.yarn, Balance.knit_cost(0))
-	var out := {"won": won, "yarn": plan.yarn, "buttons": 0, "opened": "", "record": false}
-	d.runs = int(d.runs) + 1
-	d.yarn = int(d.yarn) + plan.yarn
-	d.carry = 0
-	var reached := plan.page + 1
-	if plan.endless:
-		out.record = reached > int(d.endless) and int(d.endless) > 0
-		out.buttons = plan.page / Balance.PAGES
-		d.endless = maxi(int(d.endless), reached)
-	else:
-		out.record = reached > int(d.best[plan.chapter]) and int(d.best[plan.chapter]) > 0 and not won
-		d.best[plan.chapter] = maxi(int(d.best[plan.chapter]), reached)
-		if won:
-			out.buttons = 2 + plan.chapter
-			d.won[plan.chapter] = int(d.won[plan.chapter]) + 1
-			if int(d.open) == plan.chapter + 1:
-				d.open = plan.chapter + 2
-				out.buttons += 3
-				out.opened = "endless" if plan.chapter == 2 else Balance.CHAPTERS[plan.chapter + 1].id
-				chapter = plan.chapter + 1
-	d.buttons = int(d.buttons) + out.buttons
-	Save.write()
+	var out: Dictionary = Save.finish(plan, won)
+	if out.opened != "":
+		chapter = plan.chapter + 1
 	hud.visible = false
 	state = "menu"
 	var r := ResultScreen.new()

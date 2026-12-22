@@ -8,10 +8,32 @@ const CLOTH := {
 	"attic": {"a": "#4C5490", "b": "#5D62A6", "c": "#414A80", "thread": "#F2D891", "paper": "#C9BFD6", "table": "#2B2440", "sky": "#3A3159", "sun": "#FFD9A0", "amb": "#8E8FD6", "sun_e": 0.62, "amb_e": 0.46,
 		"props": ["books", "lantern", "reel", "books", "lantern", "reel"], "bits": []},
 	"winter": {"a": "#BFD6E6", "b": "#D3E3EE", "c": "#A9C7DC", "thread": "#E0685A", "paper": "#F2F4F6", "table": "#4D6885", "sky": "#C5DCEB", "sun": "#FFF3E2", "amb": "#B9CDF2", "sun_e": 0.44, "amb_e": 0.3,
-		"props": ["pine", "snowman", "pine", "rock", "pine", "bush"], "bits": []},
+		"props": ["pine", "snowman", "pine", "rock", "pine", "bush"], "bits": [], "cover": "#3E6F9A"},
+	"beach": {"a": "#E2BD7C", "b": "#EACB92", "c": "#69B8C2", "thread": "#FFF8E6", "paper": "#E6CFA2", "table": "#2F7F93", "sky": "#BDE7EC", "sun": "#FFF2D4", "amb": "#B7DDF0", "sun_e": 0.5, "amb_e": 0.32,
+		"props": ["palm", "castle", "parasol", "starfish", "palm", "rock", "castle"], "bits": ["starfish"], "cover": "#E9745C"},
+	"bakery": {"a": "#E9A3B5", "b": "#F1C2C6", "c": "#BD8B64", "thread": "#FFF9F0", "paper": "#F0D6BC", "table": "#8A4F3C", "sky": "#FBDCD8", "sun": "#FFF0DE", "amb": "#E6CFEF", "sun_e": 0.46, "amb_e": 0.3,
+		"props": ["cake", "gumdrop", "candycane", "cone", "candycane", "gumdrop"], "bits": [], "cover": "#6CBDB5"},
+	"hollow": {"a": "#6B5B86", "b": "#7C6A94", "c": "#A8693E", "thread": "#F5B45E", "paper": "#8D7A9A", "table": "#2A2036", "sky": "#4A3558", "sun": "#FFC98A", "amb": "#9C86D2", "sun_e": 0.64, "amb_e": 0.44,
+		"props": ["deadtree", "lamp", "grave", "deadtree", "lamp", "grave"], "bits": [], "cover": "#D9702E"},
+	"toybox": {"a": "#D9695B", "b": "#EDBE55", "c": "#5B9FC4", "thread": "#FFF6E0", "paper": "#F3E6CC", "table": "#9A6A42", "sky": "#F4DDB0", "sun": "#FFF0D2", "amb": "#C3CFEE", "sun_e": 0.54, "amb_e": 0.34,
+		"props": ["crayon", "blocks", "drum", "crayon", "blocks", "reel"], "bits": [], "cover": "#4C6FAF"},
+	"desert": {"a": "#DB9A5C", "b": "#E8B274", "c": "#C67E4E", "thread": "#FFF0C8", "paper": "#F6E3C0", "table": "#7A3E2E", "sky": "#F9CB95", "sun": "#FFE6BA", "amb": "#D9B6D6", "sun_e": 0.6, "amb_e": 0.34,
+		"props": ["saguaro", "pins", "pot", "saguaro", "rock", "pins"], "bits": [], "cover": "#2F8F87"},
+	"sky": {"a": "#8FC4EC", "b": "#ABD6F4", "c": "#C6B8EC", "thread": "#FFFFFF", "paper": "#F7F7FF", "table": "#5C8FC4", "sky": "#CFE8FA", "sun": "#FFF6E6", "amb": "#C2CCF6", "sun_e": 0.48, "amb_e": 0.34,
+		"props": ["tower", "cloud", "rainbow", "cloud", "tower", "cloud"], "bits": [], "cover": "#F0B94A"},
+	"stars": {"a": "#2F2B63", "b": "#403A7E", "c": "#5A3F86", "thread": "#FFE28A", "paper": "#6E66A8", "table": "#15122E", "sky": "#231D4A", "sun": "#E8DCFF", "amb": "#8F86E6", "sun_e": 0.62, "amb_e": 0.52,
+		"props": ["planet", "crystal", "starlet", "crystal", "planet", "starlet"], "bits": [], "cover": "#7C4FB0"},
 }
 const FLUFF := {"pompom": "#9A68B0", "beetle": "#EF6A57", "spool": "#5AA8D6", "sock": "#7CC7A8", "moth": "#EBC48A", "cushion": "#DB5346",
-	"tangle": "#E77A4A", "mothqueen": "#8E7BD6", "wolf": "#9AA6C0"}
+	"tangle": "#E77A4A", "mothqueen": "#8E7BD6", "wolf": "#9AA6C0",
+	"bee": "#F7C948", "snail": "#C9785A", "spider": "#7A5E92", "penguin": "#3E5375", "snowlet": "#F4F8FC", "crab": "#EF6F55", "jelly": "#F5A6CF", "puffer": "#F2C14B",
+	"gummy": "#6CC24A", "donut": "#F58CB4", "cupcake": "#A8E2DC", "bat": "#6A4C93", "ghost": "#F3F0FA", "pumpkin": "#EF8A34", "robot": "#7FB3C9", "top": "#EF6A57", "jackbox": "#8A5FC0",
+	"snake": "#E2A33A", "cactus": "#62A86A", "scorpion": "#8C4A6B", "crane": "#FBF8F0", "storm": "#6E7FA6", "balloon": "#EF6A57", "alien": "#7ED0A8", "ufo": "#B9C3D8", "comet": "#FFD75A",
+	"octopus": "#8E5FB8", "gingerking": "#B9713A", "scarecrow": "#F0C24E", "nutcracker": "#C93B3B", "cobra": "#F2CE4E", "kite": "#E0483E", "unraveler": "#4B3F86"}
+## What a shot looks like: model, tint, size, glow
+const SHOTS := {"pin": ["pin", "#F7C948", 1.25, 0.25], "blade": ["needle", "#F4F8FF", 1.0, 0.25], "loop": ["yarn", "#F2A23C", 0.85, 0.25], "dust": ["yarn", "#FF8FB4", 0.8, 0.25],
+	"web": ["yarn", "#FFFFFF", 0.95, 0.3], "snow": ["snowball", "#FFFFFF", 1.0, 0.25], "bubble": ["ball", "#9FE4F7", 1.3, 0.35], "candy": ["candy", "#FFFFFF", 1.05, 0.25], "bolt": ["bolt", "#FFDC55", 0.75, 0.5],
+	"venom": ["ball", "#A6E04E", 1.05, 0.4], "orb": ["ball", "#F58CFF", 1.05, 0.6], "seed": ["ball", "#FFF3B0", 0.6, 0.5]}
 
 var fight: Fight
 var theme := "meadow"
@@ -22,6 +44,9 @@ var dying: Array = []
 var ball_nodes := {}
 var shot_nodes := {}
 var marks := {}
+var zone_nodes := {}  # Zone -> {n, mark, fall}
+var pals := {}  # Friend -> Puppet
+var shell: MeshInstance3D  # the shield
 var needles: Array[Node3D] = []
 var bars := {}
 var thread_mesh := ImmediateMesh.new()
@@ -138,13 +163,13 @@ func set_theme(id: String, seed_ := 1) -> void:
 	page.mesh = pm
 	var gm := ShaderMaterial.new()
 	gm.shader = preload("res://shaders/page.gdshader")
-	gm.set_shader_parameter("quilt", load("res://assets/ground/%s.png" % id))
+	gm.set_shader_parameter("quilt", load("res://assets/ground/%s.webp" % id))
 	gm.set_shader_parameter("paper", Color(c.paper))
 	page.material_override = gm
 	world.add_child(page)
 	# the book under it: pages, then a cloth cover, on a table
 	_slab(Vector3(12.4, 0.5, 17.0), -0.255, Color(c.paper).darkened(0.12))
-	_slab(Vector3(13.1, 0.18, 17.7), -0.6, Color("#B5483C") if id != "winter" else Color("#3E6F9A"))
+	_slab(Vector3(13.1, 0.18, 17.7), -0.6, Color(c.get("cover", "#B5483C")))
 	var table := _slab(Vector3(90, 0.1, 90), -0.75, Color(c.table))
 	var tm := ShaderMaterial.new()
 	tm.shader = preload("res://shaders/table.gdshader")
@@ -164,8 +189,8 @@ func set_theme(id: String, seed_ := 1) -> void:
 	for q in spots:
 		var name_: String = props[r.randi() % props.size()]
 		var size := r.randf_range(0.85, 1.25)
-		if q.z > 3.0 and name_ in ["tree", "pine"]:
-			name_ = props[1]  # nothing tall between the camera and Mochi
+		if q.z > 3.0 and name_ in ["tree", "pine", "palm", "deadtree", "tower", "saguaro", "crayon", "cone", "candycane", "cake", "parasol"]:
+			name_ = {"beach": "starfish", "sky": "cloud", "toybox": "blocks", "desert": "rock", "hollow": "grave"}.get(theme, props[1])  # nothing tall between the camera and Mochi
 		_prop(name_, q, size, r)
 	for i in 5 * c.bits.size():
 		var side := 1.0 if r.randf() < 0.5 else -1.0
@@ -189,14 +214,16 @@ func _slab(size: Vector3, y: float, col: Color) -> MeshInstance3D:
 
 func _prop(name_: String, at: Vector3, size: float, r: RandomNumberGenerator) -> void:
 	var tint := Color.WHITE
-	if name_ in ["flower", "reel", "rock"]:
+	if name_ == "rock" and theme == "desert":
+		tint = Color("#D9905C")
+	elif name_ in ["flower", "reel", "rock"]:
 		tint = [Color("#F7C948"), Color("#EF7F6B"), Color("#F6EFE0"), Color("#6CB8D9"), Color("#C48BD0")][r.randi() % 5]
 	var n: Node3D = (load("res://models/%s.glb" % name_) as PackedScene).instantiate()
 	var mat := ShaderMaterial.new()
 	mat.shader = Puppet.PLUSH
 	mat.set_shader_parameter("tint", tint)
-	if name_ == "lantern":
-		mat.set_shader_parameter("glow", 0.35)
+	if name_ in ["lantern", "lamp", "crystal", "starlet"]:
+		mat.set_shader_parameter("glow", 0.3)
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = mat
 	n.position = at
@@ -241,6 +268,27 @@ func show_fight(f: Fight, look := {}) -> void:
 		hero.jump_in()
 		kick(0.6))
 	f.boom.connect(_on_boom)
+	f.zone_added.connect(_on_zone)
+	f.zone_landed.connect(_on_zone_landed)
+	f.zone_gone.connect(func(z: Fight.Zone) -> void:
+		if zone_nodes.has(z):
+			zone_nodes[z].n.queue_free()
+			zone_nodes.erase(z))
+	f.friend_acted.connect(_on_friend)
+	f.hero_shielded.connect(func() -> void:
+		puff(p3(f.hero_pos, 0.7), Color("#8FE3DA"), 22, 5.0)
+		kick(0.25))
+	f.hero_healed.connect(func(_a: float) -> void: puff(p3(f.hero_pos, 1.0), Color("#FF9DB0"), 5, 2.0))
+	for q in f.friends:
+		var pal := Puppet.make(q.id)
+		pal.base_scale = 0.92
+		pal.gait = 1.3
+		pal.position = p3(q.pos)
+		if q.lv >= Balance.PET_STAR:
+			pal.wear("bow")
+		add_child(pal)
+		pal.jump_in()
+		pals[q] = pal
 	f.boss_phase.connect(func(b: Fight.Foe, _n: int) -> void:
 		kick(0.7)
 		puff(p3(b.pos, 1.0), Color(FLUFF[b.kind]), 26, 5.0))
@@ -270,6 +318,17 @@ func show_home(look: Dictionary, boss: String, asleep: bool) -> void:
 	hero.position = Vector3(0, 0, 1.5)
 	add_child(hero)
 	hero.jump_in()
+	var along: Array = look.get("friends", [])
+	for i in along.size():  # friends who come along wait beside Mochi
+		var id: String = along[i].id
+		var pal := Puppet.make(id)
+		pal.position = Vector3(-0.95 if i == 0 else 0.95, 0, 1.75)
+		pal.yaw = 0.35 if i == 0 else -0.35
+		if along[i].lv >= Balance.PET_STAR:
+			pal.wear("bow")
+		add_child(pal)
+		pal.jump_in()
+		pals[id] = pal
 	guest = Puppet.make(boss)
 	guest.position = Vector3(1.15, 0, -1.5)
 	guest.yaw = -0.25
@@ -286,6 +345,8 @@ func tick_home(dt: float) -> void:
 	time += dt
 	hero.tick(dt, Vector2.ZERO, Vector2(sin(time * 0.6) * 0.25, 1.0), home_state)
 	guest.tick(dt, Vector2.ZERO, Vector2(-0.35, 1.0))
+	for p: Puppet in pals.values():
+		p.tick(dt, Vector2.ZERO, Vector2(-signf(p.position.x) * 0.35 + sin(time * 0.8 + p.position.x) * 0.2, 1.0), home_state)
 	_fluff(dt)
 	_camera_home(dt)
 
@@ -303,10 +364,16 @@ func clear() -> void:
 	if guest:
 		guest.queue_free()
 		guest = null
-	for d: Dictionary in [puppets, ball_nodes, shot_nodes, marks, bars]:
+	for d: Dictionary in [puppets, ball_nodes, shot_nodes, marks, bars, pals]:
 		for n: Node in d.values():
 			n.queue_free()
 		d.clear()
+	for d: Dictionary in zone_nodes.values():
+		d.n.queue_free()
+	zone_nodes.clear()
+	if shell:
+		shell.queue_free()
+		shell = null
 	for d in dying:
 		d.p.queue_free()
 	dying.clear()
@@ -326,12 +393,12 @@ func p3(v: Vector2, y := 0.0) -> Vector3:
 	return Vector3(v.x, y, v.y)
 
 
-func _model(name_: String, tint: Color) -> Node3D:
+func _model(name_: String, tint: Color, glow := 0.25) -> Node3D:
 	var n: Node3D = (load("res://models/%s.glb" % name_) as PackedScene).instantiate()
 	var mat := ShaderMaterial.new()
 	mat.shader = Puppet.PLUSH
 	mat.set_shader_parameter("tint", tint)
-	mat.set_shader_parameter("glow", 0.25)
+	mat.set_shader_parameter("glow", glow)
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = mat
 	add_child(n)
@@ -412,19 +479,9 @@ func _on_snap(points: PackedVector2Array, links: int, _dmg: float) -> void:
 
 
 func _on_shot(s: Fight.Shot) -> void:
-	var n: Node3D
-	match s.kind:
-		"pin":
-			n = _model("pin", Color("#F7C948"))
-			n.scale = Vector3.ONE * 1.25
-		"blade":
-			n = _model("needle", Color("#F4F8FF"))
-		"loop":
-			n = _model("yarn", Color("#F2A23C"))
-			n.scale = Vector3.ONE * 0.85
-		_:
-			n = _model("yarn", Color("#FF8FB4"))
-			n.scale = Vector3.ONE * 0.8
+	var look: Array = SHOTS[s.kind]
+	var n := _model(look[0], Color(look[1]), look[3])
+	n.scale = Vector3.ONE * look[2] * maxf(1.0, s.r / 0.2)
 	n.position = p3(s.pos, 0.45)
 	shot_nodes[s] = n
 
@@ -433,6 +490,99 @@ func _on_boom(at: Vector2, _r: float) -> void:
 	kick(0.4)
 	for i in 5:
 		puff(p3(at + Vector2.from_angle(i * 1.26) * 0.6, 0.3), [Color("#F7C948"), Color("#F0634F"), Color("#FFF1D6")][i % 3], 7, 5.0)
+
+
+## A warning circle, and what is about to land in it.
+func _on_zone(z: Fight.Zone) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = p3(z.pos, 0.025 + 0.0006 * (zone_nodes.size() % 12))
+	var m := _flat("mark")
+	m.mesh.size = Vector2.ONE * z.r * 2.0
+	n.add_child(m)
+	(m.material_override as ShaderMaterial).set_shader_parameter("shape", 0)
+	if z.ours:
+		(m.material_override as ShaderMaterial).set_shader_parameter("color", Color("#58C7E8"))
+	var fall: Node3D = null
+	var what: Array = {"lob": ["button", "#F3B23C", 1.2], "bolt": ["bolt", "#FFDC55", 1.7], "bomb": ["ball", "#4A3B5C", 1.7], "star": ["comet", "#FFFFFF", 1.0]}.get(z.kind, [])
+	if theme == "bakery" and z.kind == "lob":
+		what = ["ball", "#E0334C", 1.8]
+	if not what.is_empty():
+		fall = _model(what[0], Color(what[1]), 0.4)
+		fall.scale = Vector3.ONE * what[2]
+		remove_child(fall)
+		n.add_child(fall)
+		fall.visible = false
+	zone_nodes[z] = {"n": n, "mark": m, "fall": fall}
+
+
+func _on_zone_landed(z: Fight.Zone) -> void:
+	if not zone_nodes.has(z):
+		return
+	var c: Color = {"puddle": Color("#A98BE8"), "fire": Color("#FF9A4A"), "slap": Color("#C79BE0"), "star": Color("#FFE27A"), "bolt": Color("#FFE98A")}.get(z.kind, Color(CLOTH[theme].paper))
+	puff(p3(z.pos, 0.15), c, 3 if z.kind in ["fire", "slap", "puddle"] else 10, 2.0 + z.r * 2.0)
+	if z.kind in ["lob", "bolt", "bomb", "stomp", "star"]:
+		kick(0.16 if z.kind != "stomp" else 0.45)
+
+
+func _zones(dt: float) -> void:
+	for z: Fight.Zone in zone_nodes:
+		var d: Dictionary = zone_nodes[z]
+		var m := (d.mark as MeshInstance3D).material_override as ShaderMaterial
+		m.set_shader_parameter("fill", clampf(z.t / maxf(z.delay, 0.01), 0.0, 1.0))
+		if d.fall:
+			var left := clampf((z.delay - z.t) / 0.5, 0.0, 1.0)
+			d.fall.visible = z.t > z.delay - 0.5 and not z.landed
+			d.fall.position = Vector3(left * 1.2, 0.3 + left * 7.0, -left * 1.6)
+			d.fall.rotate_y(dt * 9.0)
+		if z.landed:
+			m.set_shader_parameter("shape", 2)
+			m.set_shader_parameter("color", {"puddle": Color("#7F63C9"), "fire": Color("#FF8A3C")}.get(z.kind, Color("#FFF3D0")) if z.stay > 0.3 else Color("#FFF3D0"))
+			if theme == "beach" and z.kind == "puddle":
+				m.set_shader_parameter("color", Color("#D97DB4") if not (z.from and z.from.boss) else Color("#4B3A78"))
+			m.set_shader_parameter("fill", clampf((z.t - z.delay) / maxf(z.stay, 0.01), 0.0, 1.0))
+
+
+func _on_friend(p: Fight.Friend, at: Vector2, radius: float) -> void:
+	var pal: Puppet = pals.get(p)
+	if pal:
+		pal.squash_v += 8.0
+	var c: Color = {"seal": Color("#BFE6F7"), "turtle": Color("#8FE3DA"), "piglet": Color("#FF9DB0"), "owl": Color("#F2DEBB"), "dragonet": Color("#FF9A4A"), "starfox": Color("#FFE27A")}.get(p.id, Color("#FFF1D6"))
+	var n := int(6 + radius * 5)
+	for i in n:
+		puff(p3(at + Vector2.from_angle(TAU * i / n) * radius * 0.6, 0.3), c, 1, 3.0)
+
+
+func _friends(dt: float) -> void:
+	for q: Fight.Friend in pals:
+		var p: Puppet = pals[q]
+		p.position = p3(q.pos)
+		p.lift = sin(clampf(q.run / 0.26, 0.0, 1.0) * PI) * 0.5
+		p.tick(dt, q.vel.limit_length(6.0) if outro == "" else Vector2.ZERO, q.dir if outro == "" else Vector2(0, 1), outro)
+	if fight.shield > 0 and shell == null:
+		shell = MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.95
+		ball.height = 1.9
+		shell.mesh = ball
+		var sm := ShaderMaterial.new()
+		sm.shader = preload("res://shaders/shell.gdshader")
+		shell.material_override = sm
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(shell)
+	if shell:
+		shell.visible = fight.shield > 0 and outro == ""
+		shell.position = hero.position + Vector3(0, 0.75 + hero.lift, 0)
+
+
+func _flat(shader: String) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = PlaneMesh.new()
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/%s.gdshader" % shader)
+	n.material_override = sm
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
 
 
 # --- little things that fly --------------------------------------------------------------
@@ -522,6 +672,8 @@ func tick(dt_real: float) -> void:
 		if f.state == "pop" and f.t < 0.0:
 			p.pop = 0.0
 			p.pop_v = 0.0
+		if Balance.FOES[f.kind].has("ai"):
+			_show_state(f, p, dt)
 		p.tick(dt, v.limit_length(7.0), f.dir, f.state if f.state in ["tell", "puff"] else "")
 		if f.state == "puff":
 			p.squash = lerpf(p.squash, 0.18 + 0.1 * sin(time * 30.0), 0.3)
@@ -531,7 +683,7 @@ func tick(dt_real: float) -> void:
 			p.root.position.z = -0.95 * sin(p.root.rotation.x)
 		elif f.kind == "tangle":
 			p.root.position.z = 0.0
-		p.mat.set_shader_parameter("tint", Color("#A9DDF5") if f.slow_t > 0.0 else Color.WHITE)
+		p.mat.set_shader_parameter("tint", Color("#A9DDF5") if f.slow_t > 0.0 else (Color("#FFC9A8") if f.mark_t > 0.0 else Color.WHITE))
 		_mark(f)
 		_bar(f, p)
 	for m: Variant in marks.keys():
@@ -580,24 +732,57 @@ func tick(dt_real: float) -> void:
 		var n: Node3D = shot_nodes[s]
 		n.position = p3(s.pos, 0.45)
 		n.rotation.y = atan2(s.vel.x, s.vel.y)
-		if s.kind == "blade":
+		if s.kind == "bolt":
+			n.rotation = Vector3(-PI / 2.0, 0, 0)
+			n.rotation.z = time * 8.0
+		elif s.kind == "blade":
 			n.rotation.y = time * 13.0
-		elif s.kind in ["loop", "dust"]:
+		elif s.kind in ["loop", "dust", "web", "snow", "candy"]:
 			n.rotation.x = time * 7.0
 	for i in needles.size():
 		var q := fight.needle_pos(i)
 		var a := fight.needle_a + TAU * i / needles.size()
 		needles[i].position = p3(q, 0.55) - Vector3(cos(a + PI / 2), 0, sin(a + PI / 2)) * 0.45
 		needles[i].rotation.y = -a + PI
+	_zones(dt)
+	_friends(dt)
+	hero.mat.set_shader_parameter("tint", Color("#D9D3E6") if fight.web > 0.0 else Color.WHITE)
 	_threads(dt)
 	_fluff(dt)
 	_numbers(dt_real)
 	_camera(dt_real)
 
 
+## Hiding, leaping, fading: what a foe's state looks like.
+func _show_state(f: Fight.Foe, p: Puppet, dt: float) -> void:
+	p.visible = f.state != "gone" or f.t < 0.12
+	p.flying = Balance.FOES[f.kind].has("fly")
+	p.act = f.state
+	if f.state == "gone" and f.t < 0.1 and int(time * 40.0) % 2 == 0:
+		puff(p3(f.pos, 0.6), Color(FLUFF[f.kind]), 3, 2.4)
+	if f.state in ["fade", "tell"] and f.t <= dt * 1.5 and p.pop > 0.9 and Balance.FOES[f.kind].ai in ["phase", "blink"]:
+		p.jump_in()
+		puff(p3(f.pos, 0.5), Color(FLUFF[f.kind]), 8, 2.6)
+	var high := 0.0
+	if f.state == "leap":
+		var air: float = Balance.FOES[f.kind].get("air", 0.62)
+		high = sin(clampf(f.t / air, 0.0, 1.0) * PI) * (2.4 if f.boss else 1.7)
+		if f.t <= dt * 1.5:
+			p.squash_v += 9.0
+	p.hop = lerpf(p.hop, high, 1.0 - exp(-40.0 * dt))
+	if f.state == "rest" and p.act_was == "leap":
+		p.squash_v -= 11.0
+	p.act_was = f.state
+
+
 func _mark(f: Fight.Foe) -> void:
+	var d: Dictionary = Balance.FOES[f.kind]
+	var ai: String = d.get("ai", "")
 	var ring := f.kind == "cushion" or f.state == "puff"
 	var on := (f.state == "tell" and f.kind != "spool") or (f.state == "puff" and f.kind != "wolf")
+	if ai != "":
+		ring = not Foes.lane(f)
+		on = f.state == "tell" and (not ring or ai in ["ring", "ufo", "march"] or f.boss)
 	if not on:
 		if marks.has(f):
 			marks[f].visible = false
@@ -620,13 +805,13 @@ func _mark(f: Fight.Foe) -> void:
 		m.rotation.y = 0.0
 		mat.set_shader_parameter("shape", 0)
 	else:
-		var len_: float = {"beetle": 5.4, "tangle": 9.0, "mothqueen": 7.5, "wolf": 5.3}.get(f.kind, 5.0)
+		var len_: float = {"beetle": 5.4, "tangle": 9.0, "mothqueen": 7.5, "wolf": 5.3}.get(f.kind, 5.5 if f.boss else clampf(d.get("v", 6.0) * d.get("dash", 0.7), 2.5, 6.5))
 		m.mesh.size = Vector2(f.r * 1.9, len_)
 		m.position = p3(f.pos + f.aim * len_ * 0.5, 0.02)
 		m.rotation.y = atan2(f.aim.x, f.aim.y)
 		mat.set_shader_parameter("shape", 1)
 		mat.set_shader_parameter("ratio", len_)
-	var whole: float = {"beetle": 0.75, "tangle": 0.9, "wolf": 0.6}.get(f.kind, 0.8)
+	var whole: float = {"beetle": 0.75, "tangle": 0.9, "wolf": 0.6}.get(f.kind, Foes.TELL.get(f.move, d.get("tell", 0.8)))
 	mat.set_shader_parameter("fill", clampf(f.t / whole, 0.0, 1.0))
 
 
@@ -645,7 +830,7 @@ func _bar(f: Fight.Foe, _p: Puppet) -> void:
 		add_child(made)
 		bars[f] = made
 	var n: MeshInstance3D = bars[f]
-	n.position = p3(f.pos, {"moth": 1.75, "sock": 1.45, "beetle": 0.95}.get(f.kind, 1.2) * f.size)
+	n.position = p3(f.pos, {"moth": 1.75, "sock": 1.45, "beetle": 0.95, "crab": 1.15, "jackbox": 1.75, "snake": 1.05, "ghost": 1.75, "cactus": 1.35, "scorpion": 1.35, "robot": 1.4}.get(f.kind, 1.7 if Balance.FOES[f.kind].has("fly") else 1.25) * f.size)
 	n.global_basis = cam.global_basis
 	(n.material_override as ShaderMaterial).set_shader_parameter("v", f.hp / f.hp_max)
 

@@ -58,6 +58,8 @@ func _ready() -> void:
 			"home": main.chapter = int(n[0]); main.home()
 			"wardrobe":
 				var w := WardrobeScreen.new(); w.main = main; main.open(w)
+			"screen":
+				var o: Screen = {"grow": GrowScreen, "friends": FriendsScreen, "contents": ContentsScreen}[n[0]].new(); o.main = main; main.open(o)
 			"knit": main.screen._knit()
 			"seed": main.rng.seed = int(n[0])
 			"perk": main.plan.take(n[0])

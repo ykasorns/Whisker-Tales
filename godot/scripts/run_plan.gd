@@ -13,6 +13,9 @@ var yarn := 0
 var buttons := 0
 var kills := 0
 var tutorial := false
+var worlds := 3  # chapters the Endless Tale walks through
+var revived := false
+var xp := 0
 var rng := RandomNumberGenerator.new()
 
 
@@ -25,7 +28,11 @@ func start(chapter_: int, stats_: Dictionary, endless_ := false, seed_ := 0) -> 
 
 
 func world() -> int:
-	return (page / Balance.PAGES) % 3 if endless else chapter
+	return loops() % worlds if endless else chapter
+
+
+func loops() -> int:
+	return page / Balance.PAGES
 
 
 func in_book() -> int:
@@ -44,17 +51,22 @@ func last_page() -> bool:
 	return not endless and page == Balance.PAGES - 1
 
 
+## How strong a chapter is. The Endless Tale starts a little behind the newest
+## chapter and climbs one chapter per loop, then keeps climbing past the last.
+func _strength(key: String, step: float) -> float:
+	if not endless:
+		return Balance.CHAPTERS[chapter][key]
+	var at := worlds - 3 + loops()
+	var last := Balance.CHAPTERS.size() - 1
+	return float(Balance.CHAPTERS[mini(at, last)][key]) * pow(1.3, maxi(0, at - last)) * pow(step, loops())
+
+
 func level() -> float:
-	var c: Dictionary = Balance.CHAPTERS[world()]
-	var loops: int = page / Balance.PAGES if endless else 0
-	var base: float = c.hp if not endless else pow(1.75, loops)
-	return base * (1.0 + 0.13 * in_book())
+	return _strength("hp", 1.2) * (1.0 + 0.13 * in_book())
 
 
 func hurt_scale() -> float:
-	var c: Dictionary = Balance.CHAPTERS[world()]
-	var base: float = c.dmg if not endless else pow(1.38, page / Balance.PAGES)
-	return base * (1.0 + 0.04 * in_book())
+	return _strength("dmg", 1.08) * (1.0 + 0.04 * in_book())
 
 
 func waves() -> Array:
@@ -64,10 +76,12 @@ func waves() -> Array:
 	if is_boss():
 		return [[c.boss]]
 	var kinds: Array = c.foes.slice(0, mini(c.foes.size(), 1 + in_book() / 1 + (1 if chapter > 0 or endless else 0)))
+	if in_book() == 0 and chapter > 0 and not endless:
+		kinds = [c.foes[0]]  # meet them one at a time
 	var out := []
 	var count := 3 if in_book() < 3 else 4
 	for w in count:
-		var left := 3.0 + in_book() * 0.8 + w * 1.0 + chapter * 0.6 + (minf(page / Balance.PAGES, 5) * 0.7 if endless else 0.0)
+		var left := 3.0 + in_book() * 0.8 + w * 1.0 + (minf(chapter, 3) * 0.6 if not endless else minf(loops(), 5) * 0.7)
 		var one := []
 		while left >= 1.0 and one.size() < 11:
 			var k: String = kinds[rng.randi() % kinds.size()]
@@ -84,7 +98,16 @@ func waves() -> Array:
 func make_fight() -> Fight:
 	var f := Fight.new()
 	f.setup(stats, perks, hp, waves(), level(), hurt_scale(), rng.randi())
+	f.revived = revived
 	return f
+
+
+## Carries what a finished page leaves behind to the next one.
+func after(f: Fight) -> void:
+	hp = f.hp
+	revived = f.revived
+	if hp > 0.0:
+		xp += Balance.page_xp(world(), is_boss())
 
 
 func perk_choices(n := 3) -> Array[String]:

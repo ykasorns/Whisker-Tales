@@ -21,11 +21,21 @@ func build() -> void:
 	if out.buttons > 0:
 		loot += [Kit.gap(30), Kit.pic(Kit.icon("button"), 100), Kit.text("+%d" % out.buttons, 72)]
 	var kids := [title, sub, Kit.gap(6), seam, Kit.gap(6), Kit.row(loot, 16)]
+	kids.append(Kit.text(T.t("xp", out.xp), 38, Kit.SOFT))
+	var bar := XpGrow.new()
+	bar.from_lv = out.lv
+	bar.from_xp = out.had
+	bar.gain = out.xp
+	kids.append(bar)
+	if out.friend != "":
+		var tag := Cloth.new(Color("#F9DFA8"), Color("#D98A6C"), 40.0, 22)
+		tag.add_child(Kit.row([Kit.pic(Kit.icon(out.friend), 150), Kit.text(T.t("came_home", T.t(out.friend)), 42)], 18))
+		kids.append(tag)
 	if out.record:
 		kids.append(Kit.text(T.t("record"), 48, Color("#D9912B")))
 	if out.opened != "":
 		var tag := Cloth.new(Kit.TEAL, Color("#FFF8E8"), 36.0, 26)
-		tag.add_child(Kit.text(T.t("opened_endless") if out.opened == "endless" else T.t("opened", T.t(out.opened)), 42, Color("#FFF8E8")))
+		tag.add_child(Kit.text(T.t("opened", T.t(out.opened)) + ("\n" + T.t("opened_endless") if out.endless else ""), 42, Color("#FFF8E8")))
 		kids.append(tag)
 	elif not out.won:
 		kids.append(Kit.text(T.t("lose_d"), 36, Kit.SOFT))
@@ -39,10 +49,10 @@ func build() -> void:
 		var again := Btn.make(T.t("retry"), "", Kit.CORAL, Vector2(430, 140))
 		again.pressed.connect(func() -> void:
 			if not main.turning:
-				main.turn(func() -> void: main.begin(3 if p.endless else p.chapter)))
+				main.turn(func() -> void: main.begin(Balance.ENDLESS if p.endless else p.chapter)))
 		buttons.append(again)
 	var line := Kit.row(buttons, 40)
-	column(420.0).add_child(Kit.col([c, line], 54))
+	column(420.0 if out.friend == "" else 150.0).add_child(Kit.col([c, line], 54))
 	deal([c, line], 0.18)
 
 
@@ -79,3 +89,44 @@ class Seam:
 				var k := clampf(t - i, 0.0, 1.0)
 				draw_line(a, a + Vector2(60 * k, 0), Kit.CORAL, 16.0, true)
 				draw_line(a + Vector2(6, -3), a + Vector2(maxf(6, 54 * k), -3), Color(1, 1, 1, 0.3), 4.0, true)
+
+
+## The level bar fills, and starts over with every level.
+class XpGrow:
+	extends VBoxContainer
+	var from_lv := 1
+	var from_xp := 0
+	var gain := 0
+	var t := -0.5
+	var bar := GrowScreen.XpBar.new()
+	var word: Label
+	var lv := 1
+
+	func _ready() -> void:
+		add_theme_constant_override("separation", 4)
+		lv = from_lv
+		word = Kit.text(T.t("lv", lv), 40, Kit.CORAL)
+		add_child(word)
+		bar.size_flags_horizontal = SIZE_SHRINK_CENTER
+		add_child(bar)
+		_show(0)
+
+	func _show(got: int) -> void:
+		var n := from_lv
+		var xp := from_xp + got
+		while n < Balance.LEVEL_MAX and xp >= Balance.level_cost(n):
+			xp -= Balance.level_cost(n)
+			n += 1
+		bar.part = 1.0 if n >= Balance.LEVEL_MAX else xp / float(Balance.level_cost(n))
+		bar.queue_redraw()
+		if n > lv:
+			lv = n
+			var room := Save.stitches() > 0
+			word.text = T.t("level_got", [lv, lv - from_lv]) if room else T.t("level_only", lv)
+			Sound.play("level")
+			Kit.pulse(word, 0.25)
+
+	func _process(dt: float) -> void:
+		if t < 1.0:
+			t += dt * 0.8
+			_show(int(gain * clampf(t, 0.0, 1.0)))

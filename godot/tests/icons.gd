@@ -15,10 +15,10 @@ func _init() -> void:
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; vp.add_child(cam)
 	var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/plush.gdshader")
 	var jobs := []
-	for n in ["yarn", "button", "heart", "chest", "spring", "flame", "flake", "knot", "paw", "rock", "needle", "fish", "bell", "bolt", "moon", "mitt", "hat_acorn", "hat_beanie", "hat_frog", "hat_witch", "hat_crown", "tangle", "mothqueen", "wolf"]:
-		jobs.append([n, n, TINT.get(n, "#FFFFFF")])
+	for n in ["yarn", "button", "heart", "chest", "spring", "flame", "flake", "knot", "paw", "rock", "needle", "fish", "bell", "bolt", "moon", "mitt", "hat_acorn", "hat_beanie", "hat_frog", "hat_witch", "hat_crown", "tangle", "mothqueen", "wolf", "octopus", "gingerking", "scarecrow", "nutcracker", "cobra", "kite", "unraveler", "chick", "mouse", "seal", "turtle", "piglet", "owl", "pup", "fennec", "dragonet", "starfox"]:
+		if OS.get_cmdline_user_args().is_empty() or n in OS.get_cmdline_user_args(): jobs.append([n, n, TINT.get(n, "#FFFFFF")])
 	var cloth := ["#CDB694", "#8CC060", "#4FB0D0", "#A873C8", "#F3B23C"]
-	for i in 5:
+	for i in 5 if OS.get_cmdline_user_args().is_empty() else 0:
 		jobs.append(["mitt_%d" % i, "mitt", cloth[i]])
 		jobs.append(["charm_%d" % i, ["button", "fish", "bell", "moon", "heart"][i], ["#CDB694", "#FFFFFF", "#4FB0D0", "#FFFFFF", "#FFFFFF"][i]])
 		jobs.append(["scarf_%d" % i, "mochi", cloth[i]])

@@ -51,25 +51,25 @@ func build() -> void:
 	card.add_theme_constant_override("margin_top", 22)
 	card.add_theme_constant_override("margin_bottom", 24)
 	card.add_child(Kit.row([left, mid, right], 12))
+	mid.mouse_filter = MOUSE_FILTER_STOP
+	mid.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and not main.turning:
+			Sound.play("tap")
+			main.open(_with(ContentsScreen.new())))
 	play = Btn.make(T.t("play"), "", Kit.CORAL, Vector2(960, 176), 70)
 	play.sound = "patch"
 	play.pressed.connect(func() -> void:
-		if not main.turning and main.chapter < _open():
+		if not main.turning and Save.is_open(main.chapter):
 			main.turn(func() -> void: main.begin(main.chapter)))
-	var w := Btn.make(T.t("wardrobe"), "hat_beanie", Kit.LINEN, Vector2(464, 150), 44)
-	w.pressed.connect(func() -> void: main.open(_with(WardrobeScreen.new())))
-	var s := Btn.make(T.t("sewing"), "needle", Kit.LINEN, Vector2(464, 150), 44)
-	s.pressed.connect(func() -> void: main.open(_with(SewingScreen.new())))
-	if Save.data.yarn >= Balance.knit_cost(Save.data.knits):
-		_dot(w)
-	for id: String in Balance.SEWING:
-		var r := int(Save.data.sewing.get(id, 0))
-		if r < Balance.SEWING[id].max and Save.data.buttons >= Balance.sewing_cost(r):
-			_dot(s)
-			break
-	w.size_flags_horizontal = SIZE_EXPAND_FILL
-	s.size_flags_horizontal = SIZE_EXPAND_FILL
-	foot = Kit.col([card, play, Kit.row([w, s], 28)], 28)
+	var row := []
+	for d: Array in [["grow", "paw", GrowScreen], ["friends", Save.data.with[0] if not Save.data.with.is_empty() else "chick", FriendsScreen], ["wardrobe", "hat_beanie", WardrobeScreen]]:
+		var b := Btn.make(T.t(d[0]), d[1], Kit.LINEN, Vector2(300, 190), 42, true)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void: main.open(_with(d[2].new())))
+		if _news(d[0]):
+			_dot(b)
+		row.append(b)
+	foot = Kit.col([card, play, Kit.row(row, 24)], 26)
 	add_child(foot)
 
 	away = Save.away_yarn(int(Time.get_unix_time_from_system()))
@@ -81,7 +81,7 @@ func build() -> void:
 	resized.connect(_place)
 	_show()
 	_place()
-	deal([title, card, play, w, s] + ([away_btn] if away > 0 else []), 0.05)
+	deal([title, card, play] + row + ([away_btn] if away > 0 else []), 0.05)
 
 
 func _with(s: Screen) -> Screen:
@@ -89,8 +89,24 @@ func _with(s: Screen) -> Screen:
 	return s
 
 
-func _open() -> int:
-	return mini(int(Save.data.open), 4)
+## Is there something to do behind this button?
+func _news(id: String) -> bool:
+	match id:
+		"wardrobe":
+			return Save.data.yarn >= Balance.knit_cost(Save.data.knits)
+		"friends":
+			for f: String in Save.data.friends:
+				if Save.friend(f) < Balance.PET_MAX and Save.data.yarn >= Balance.feed_cost(Save.friend(f)):
+					return true
+			return Save.data.with.size() < mini(Save.room(), Save.data.friends.size())
+		"grow":
+			if Save.stitches() > 0:
+				return true
+			for w: String in Balance.SEWING:
+				var r := int(Save.data.sewing.get(w, 0))
+				if r < Balance.SEWING[w].max and Save.data.buttons >= Balance.sewing_cost(r):
+					return true
+	return false
 
 
 func _dot(b: Btn) -> void:
@@ -117,16 +133,16 @@ func _show() -> void:
 	yarn.text = str(int(Save.data.yarn))
 	buttons.text = str(int(Save.data.buttons))
 	var c: int = main.chapter
-	var is_open := c < _open()
+	var is_open := Save.is_open(c)
 	left.visible = true
 	left.modulate.a = 1.0 if c > 0 else 0.0
-	right.modulate.a = 1.0 if c < 3 else 0.0
-	if c == 3:
+	right.modulate.a = 1.0 if c < Balance.ENDLESS else 0.0
+	if c == Balance.ENDLESS:
 		number.text = "∞"
 		name_.text = T.t("endless")
 		info.text = (T.t("best", int(Save.data.endless)) if int(Save.data.endless) > 0 else T.t("fresh")) if is_open else T.t("locked")
 	else:
-		number.text = T.t("chapter", c + 1)
+		number.text = "%s / %d" % [T.t("chapter", c + 1), Balance.CHAPTERS.size()]
 		name_.text = T.t(Balance.CHAPTERS[c].id)
 		info.text = T.t("locked") if not is_open else (T.t("done") if int(Save.data.won[c]) > 0 else (T.t("best", int(Save.data.best[c])) if int(Save.data.best[c]) > 0 else T.t("fresh")))
 	play.disabled = not is_open
@@ -134,7 +150,7 @@ func _show() -> void:
 
 
 func _go(d: int) -> void:
-	var c := clampi(main.chapter + d, 0, 3)
+	var c := clampi(main.chapter + d, 0, Balance.ENDLESS)
 	if c == main.chapter or busy or main.turning:
 		return
 	busy = true

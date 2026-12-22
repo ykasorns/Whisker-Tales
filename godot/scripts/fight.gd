@@ -16,6 +16,12 @@ signal shot_gone(s: Shot)
 signal hero_hurt(amount: float)
 signal hero_pounced
 signal hero_revived
+signal hero_shielded
+signal hero_healed(amount: float)
+signal zone_added(z: Zone)
+signal zone_landed(z: Zone)
+signal zone_gone(z: Zone)
+signal friend_acted(p: Friend, at: Vector2, radius: float)
 signal boom(at: Vector2, radius: float)
 signal boss_phase(f: Foe, phase: int)
 signal wave_started(i: int, total: int)
@@ -47,9 +53,15 @@ class Foe:
 	var dead := false
 	var boss := false
 	var yarn := 0
+	var move := ""  # the boss move being played
+	var links := 0  # how many times in a row
+	var spot := Vector2.ZERO
+	var armor := 1.0  # part of a hit that gets through; a snap ignores it
+	var mark := 0.0
+	var mark_t := 0.0
 
 	func solid() -> bool:
-		return not dead and state != "pop"
+		return not dead and not state in ["pop", "gone", "fade", "leap"]
 
 	func to(s: String) -> void:
 		state = s
@@ -78,6 +90,37 @@ class Shot:
 	var kind := "pin"
 	var turn := 0.0
 	var dead := false
+	var friend: Friend = null  # thrown by a friend: hits foes, not Mochi
+	var target: Foe = null
+
+
+## A stitched circle: a warning first, then it hurts.
+class Zone:
+	var pos: Vector2
+	var r := 1.0
+	var delay := 0.8
+	var stay := 0.1
+	var dmg := 10.0
+	var kind := "lob"
+	var t := 0.0
+	var landed := false
+	var dead := false
+	var from: Foe = null
+	var ours := false  # true: ours, it hurts the foes
+
+
+class Friend:
+	var id := ""
+	var lv := 1
+	var pos: Vector2
+	var vel := Vector2.ZERO
+	var dir := Vector2.UP
+	var cd := 1.0
+	var t := 0.0
+	var run := 0.0
+	var goal := Vector2.ZERO
+	var target: Foe = null
+	var again := 0
 
 
 var rng := RandomNumberGenerator.new()
@@ -91,6 +134,13 @@ var move := Vector2.ZERO  # wish, length 0..1
 var foes: Array[Foe] = []
 var balls: Array[Ball] = []
 var shots: Array[Shot] = []
+var zones: Array[Zone] = []
+var friends: Array[Friend] = []
+var skills := {}  # quilt patches, id -> rank
+var shield := 0
+var web := 0.0  # seconds Mochi is still sticky
+var throws := 0
+var pounced := []  # who this pounce has already scratched
 var waves: Array = []
 var wave := -1
 var time := 0.0
@@ -117,6 +167,30 @@ func setup(stats_: Dictionary, perks_: Dictionary, hp_: float, waves_: Array, le
 	level = level_
 	hurt_scale = hurt_
 	rng.seed = seed__
+	skills = stats.get("skills", {})
+	shield = 1 if skill("p_quilt") > 0.0 else 0
+	for d: Dictionary in stats.get("friends", []):
+		var p := Friend.new()
+		p.id = d.id
+		p.lv = d.lv
+		p.pos = hero_pos + Vector2(0.5 - friends.size(), 0.6)
+		p.cd = 1.2 + friends.size() * 0.7
+		friends.append(p)
+
+
+## Strength of a quilt patch: rank times its value, 0 when it is not sewn.
+func skill(id: String) -> float:
+	return int(skills.get(id, 0)) * Balance.SKILLS[id].v
+
+
+func inside(p: Vector2, r: float) -> Vector2:
+	var a: Vector2 = Balance.ARENA - Vector2(r, r)
+	return p.clamp(-a, a)
+
+
+func heal(amount: float) -> void:
+	hp = minf(hp_max(), hp + amount)
+	hero_healed.emit(amount)
 
 
 func rank(id: String) -> int:
@@ -128,7 +202,7 @@ func hp_max() -> float:
 
 
 func speed() -> float:
-	return stats.speed * (1.0 + rank("catnip") * Balance.PERKS.catnip.v)
+	return stats.speed * (1.0 + rank("catnip") * Balance.PERKS.catnip.v) * (0.55 if web > 0.0 else 1.0)
 
 
 func pounce() -> bool:
@@ -136,7 +210,11 @@ func pounce() -> bool:
 		return false
 	pounce_dir = move.normalized() if move.length() > 0.2 else hero_dir
 	pounce_t = Balance.HERO.pounce_time
-	pounce_cd = Balance.HERO.pounce_cd
+	pounce_cd = Balance.HERO.pounce_cd * (1.0 - skill("p_spry"))
+	pounced.clear()
+	web = 0.0
+	if skill("p_ready") > 0.0:
+		throw_cd = 0.0
 	safe = maxf(safe, pounce_t + 0.12)
 	hero_pounced.emit()
 	return true
@@ -156,7 +234,12 @@ func step(dt: float) -> void:
 	_spread(dt)
 	for s in shots:
 		_shot(s, dt)
+	for z in zones:
+		_zone(z, dt)
+	for i in friends.size():
+		Friends.step(self, friends[i], i, dt)
 	_needles(dt)
+	zones = zones.filter(func(z: Zone) -> bool: return not z.dead)
 	balls = balls.filter(func(b: Ball) -> bool: return not b.done)
 	foes = foes.filter(func(f: Foe) -> bool: return not f.dead)
 	shots = shots.filter(func(s: Shot) -> bool: return not s.dead)
@@ -211,6 +294,7 @@ func spawn(kind: String, at: Vector2, size := 1.0) -> Foe:
 	f.r = d.r * (0.68 if size < 1.0 else 1.0)
 	f.yarn = 0 if size < 1.0 else d.yarn
 	f.seed_ = rng.randf() * TAU
+	f.armor = 0.3 if d.get("ai", "") == "shell" else 1.0
 	f.dir = (hero_pos - at).normalized()
 	f.t = -rng.randf() * 0.25
 	foes.append(f)
@@ -223,9 +307,15 @@ func spawn(kind: String, at: Vector2, size := 1.0) -> Foe:
 func _hero(dt: float) -> void:
 	safe -= dt
 	pounce_cd -= dt
+	web -= dt
 	if pounce_t > 0.0:
 		pounce_t -= dt
 		hero_vel = pounce_dir * Balance.HERO.pounce_speed
+		if skill("p_claw") > 0.0:
+			for f in foes.duplicate():
+				if f.solid() and not f in pounced and f.pos.distance_to(hero_pos) < f.r + 0.55:
+					pounced.append(f)
+					_damage(f, stats.damage * skill("p_claw"), "claw")
 	else:
 		hero_vel = hero_vel.lerp(move.limit_length(1.0) * speed(), 1.0 - exp(-16.0 * dt))
 	hero_pos += hero_vel * dt
@@ -246,6 +336,15 @@ func hurt(amount: float) -> void:
 	if safe > 0.0 or over:
 		return
 	safe = Balance.HERO.hurt_safe
+	if shield > 0:
+		shield -= 1
+		safe = 1.0
+		hero_shielded.emit()
+		for p in friends:
+			if p.id == "turtle" and p.lv >= Balance.PET_STAR:
+				_boom(hero_pos, 1.9, stats.damage * Friends.power(p.id, p.lv))
+		return
+	amount *= 1.0 - skill("p_soft")
 	hp -= amount
 	hero_hurt.emit(amount)
 	if hp > 0.0:
@@ -281,7 +380,7 @@ func _nearest(from: Vector2, reach: float, skip: Array[Foe]) -> Foe:
 
 
 func throw_every() -> float:
-	return Balance.HERO.throw_every / (1.0 + rank("paws") * Balance.PERKS.paws.v)
+	return Balance.HERO.throw_every / (1.0 + rank("paws") * Balance.PERKS.paws.v + skill("y_quick"))
 
 
 func _throw(dt: float) -> void:
@@ -289,19 +388,26 @@ func _throw(dt: float) -> void:
 	if throw_cd > 0.0 or pounce_t > 0.0:
 		return
 	var taken: Array[Foe] = []
-	for i in 1 + rank("twin"):
+	var more := 0
+	throws += 1
+	if skill("y_open") > 0.0 and throws == 1:
+		more += 1
+	if skill("y_storm") > 0.0 and throws % 6 == 0:
+		more += 2
+	for i in 1 + rank("twin") + more:
 		var f := _nearest(hero_pos, Balance.HERO.reach, taken)
 		if f == null:
 			if i == 0:
+				throws -= 1
 				return
 			f = taken[0]
 		taken.append(f)
 		var b := Ball.new()
 		b.pos = hero_pos
 		b.target = f
-		b.left = Balance.HERO.bounces + rank("bounce")
+		b.left = Balance.HERO.bounces + rank("bounce") + int(skill("y_hop"))
 		b.size = 1.0 + rank("big") * Balance.PERKS.big.v
-		b.damage = stats.damage * (1.0 + rank("big") * Balance.PERKS.big.v * 0.8) * (0.65 if i > 0 else 1.0)
+		b.damage = stats.damage * (1.0 + rank("big") * Balance.PERKS.big.v * 0.8) * (1.0 + skill("y_arm")) * (0.65 if i > 0 else 1.0)
 		balls.append(b)
 		ball_thrown.emit(b)
 	throw_cd = throw_every()
@@ -343,7 +449,7 @@ func _ball_hits(b: Ball, f: Foe) -> void:
 	var crit: bool = rng.randf() < stats.crit + rank("moonlit") * Balance.PERKS.moonlit.v
 	var from := b.points[b.points.size() - 2] if b.points.size() > 1 else hero_pos
 	f.push += (f.pos - from).normalized() * (0.5 if f.boss else 3.2)
-	if f.state == "dash" and f.kind == "wolf":
+	if f.state == "dash" and (f.kind == "wolf" or Balance.FOES[f.kind].has("cuts")):
 		b.cut = true
 		b.back = true  # his scissors cut the thread
 	if rank("frost") > 0:
@@ -385,7 +491,9 @@ func _snap(b: Ball) -> void:
 			b.points[i] = b.links[i].pos
 		mid += b.points[i]
 	mid /= n
-	var dmg: float = stats.snap * (1.0 + 0.45 * (n - 1)) * (1.0 + rank("knot") * Balance.PERKS.knot.v)
+	var dmg: float = stats.snap * (1.0 + 0.45 * (n - 1)) * (1.0 + rank("knot") * Balance.PERKS.knot.v + skill("k_tight"))
+	if skill("k_crit") > 0.0 and rng.randf() < skill("k_crit"):
+		dmg *= 2.0
 	snapped.emit(b.points, n, dmg)
 	var seen: Array[Foe] = b.links.duplicate()
 	for f: Foe in b.links:
@@ -393,12 +501,19 @@ func _snap(b: Ball) -> void:
 			continue
 		if n > 1 and not f.boss:
 			f.push += (mid - f.pos).limit_length(1.6) * 5.5
+		if skill("k_grip") > 0.0:
+			f.slow = maxf(f.slow if f.slow_t > 0.0 else 0.0, skill("k_grip") * (0.5 if f.boss else 1.0))
+			f.slow_t = maxf(f.slow_t, 1.0)
 		_damage(f, dmg, "snap")
 		if rank("static") > 0:
 			var g := _nearest(f.pos, 2.6, seen)
 			if g != null:
 				seen.append(g)
 				_damage(g, dmg * rank("static") * Balance.PERKS.static.v, "static")
+	if n >= 3 and skill("k_mend") > 0.0 and hp < hp_max():
+		heal(hp_max() * skill("k_mend"))
+	if n >= 4 and skill("k_burst") > 0.0:
+		_boom(mid, 1.7, dmg * skill("k_burst"))
 
 
 func _needles(dt: float) -> void:
@@ -421,6 +536,10 @@ func needle_pos(i: int) -> Vector2:
 func _damage(f: Foe, amount: float, kind: String) -> void:
 	if f.dead:
 		return
+	if f.armor < 1.0 and not kind in ["snap", "static", "boom"]:
+		amount *= f.armor
+	if f.mark_t > 0.0:
+		amount *= 1.0 + f.mark
 	f.hp -= amount
 	foe_hit.emit(f, amount, kind)
 	if f.hp > 0.0:
@@ -428,9 +547,13 @@ func _damage(f: Foe, amount: float, kind: String) -> void:
 	f.dead = true
 	kills += 1
 	foe_died.emit(f)
-	if f.kind == "sock" and f.size == 1.0:
+	var d: Dictionary = Balance.FOES[f.kind]
+	if d.has("burst"):
+		for i: int in d.burst:
+			fire(f.pos, Vector2.from_angle(TAU * i / d.burst + f.seed_) * d.v, f.dmg * 0.7, d.shot, 0.17)
+	if (f.kind == "sock" or d.has("split")) and f.size == 1.0:
 		for s in [-1.0, 1.0]:
-			var c := spawn("sock", f.pos + Vector2(s * 0.4, 0), 0.62)
+			var c := spawn(f.kind, f.pos + Vector2(s * 0.4, 0), 0.62)
 			c.push = Vector2(s * 4.0, rng.randf_range(-2, 2))
 	if f.boss:
 		for g in foes:
@@ -438,6 +561,50 @@ func _damage(f: Foe, amount: float, kind: String) -> void:
 				_damage(g, 99999.0, "boom")
 		for s in shots:
 			_drop(s)
+		for z in zones:
+			_lift(z)
+
+
+# --- circles on the page ------------------------------------------------------------
+
+func zone(at: Vector2, r: float, delay: float, stay: float, dmg: float, kind: String, from: Foe = null, ours_ := false) -> Zone:
+	var z := Zone.new()
+	z.pos = inside(at, 0.2)
+	z.r = r
+	z.delay = delay
+	z.stay = stay
+	z.dmg = dmg
+	z.kind = kind
+	z.from = from
+	z.ours = ours_
+	zones.append(z)
+	zone_added.emit(z)
+	return z
+
+
+func _lift(z: Zone) -> void:
+	if not z.dead:
+		z.dead = true
+		zone_gone.emit(z)
+
+
+func _zone(z: Zone, dt: float) -> void:
+	if z.dead:
+		return
+	z.t += dt
+	if z.t < z.delay:
+		return
+	if not z.landed:
+		z.landed = true
+		zone_landed.emit(z)
+		if z.ours:
+			for f in foes.duplicate():
+				if f.solid() and f.pos.distance_to(z.pos) < z.r + f.r:
+					_damage(f, z.dmg, "boom")
+	if not z.ours and hero_pos.distance_to(z.pos) < z.r + 0.12 and safe <= 0.0:
+		hurt(z.dmg)
+	if z.t > z.delay + z.stay:
+		_lift(z)
 
 
 # --- shots -------------------------------------------------------------------
@@ -465,13 +632,23 @@ func _shot(s: Shot, dt: float) -> void:
 		return
 	if s.turn != 0.0:
 		s.vel = s.vel.rotated(s.turn * dt)
+	if s.friend != null:
+		if s.target != null and s.target.solid():
+			s.vel = (s.target.pos - s.pos).normalized() * s.vel.length()
+		for f in foes:
+			if f.solid() and f.pos.distance_to(s.pos) < f.r + s.r:
+				_drop(s)
+				Friends._hit(self, s.friend, f)
+				return
 	s.pos += s.vel * dt
 	s.life -= dt
 	var a: Vector2 = Balance.ARENA + Vector2(0.4, 0.4)
 	if s.life <= 0.0 or absf(s.pos.x) > a.x or absf(s.pos.y) > a.y:
 		_drop(s)
-	elif s.pos.distance_to(hero_pos) < s.r + Balance.HERO.radius * 0.8 and safe <= 0.0:
+	elif s.friend == null and s.pos.distance_to(hero_pos) < s.r + Balance.HERO.radius * 0.8 and safe <= 0.0:
 		_drop(s)
+		if s.kind == "web":
+			web = 1.3
 		hurt(s.dmg)
 
 
@@ -484,12 +661,16 @@ func _spread(dt: float) -> void:
 			var g := foes[j]
 			var d := g.pos - f.pos
 			var gap := f.r + g.r - d.length()
-			if gap > 0.0 and f.kind != "moth" and g.kind != "moth":
+			if gap > 0.0 and not _flies(f) and not _flies(g):
 				var p := (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * gap * minf(1.0, 9.0 * dt)
 				if not f.boss:
 					f.pos -= p * (1.0 if g.boss else 0.5)
 				if not g.boss:
 					g.pos += p * (1.0 if f.boss else 0.5)
+
+
+func _flies(f: Foe) -> bool:
+	return f.kind == "moth" or not f.solid() and f.state != "pop" or Balance.FOES[f.kind].has("fly") and not f.boss
 
 
 func _foe(f: Foe, dt: float) -> void:
@@ -509,6 +690,7 @@ func _foe(f: Foe, dt: float) -> void:
 			if f.dead:
 				return
 	f.slow_t -= dt
+	f.mark_t -= dt
 	var k := 1.0 - (f.slow if f.slow_t > 0.0 else 0.0)
 	f.pos += f.push * dt
 	f.push *= exp(-7.0 * dt)
@@ -575,6 +757,8 @@ func _foe(f: Foe, dt: float) -> void:
 			v = _queen(f, to, dt)
 		"wolf":
 			v = _wolf(f, to, dt)
+		_:
+			v = Foes.act(self, f, to, dt)
 	if f.state in ["tell", "dash"]:
 		f.dir = f.aim
 	elif to.length() > 0.05:
@@ -741,17 +925,22 @@ func _danger(p: Vector2, after: float) -> float:
 			continue
 		var q := f.pos
 		if f.state == "dash":
-			q += f.aim * 8.0 * after
+			q += f.aim * Foes.dash_speed(f) * after
 		else:
 			q += (hero_pos - f.pos).normalized() * f.speed * after
 		var d := q.distance_to(p) - f.r - 0.35
 		c += maxf(0.0, 1.3 - d) ** 2 * 1.6
-		if f.state in ["tell", "dash"] and f.kind != "spool" and f.kind != "cushion":
+		if Foes.lane(f):
 			var rel := p - f.pos
 			var along := rel.dot(f.aim)
 			if along > 0.0 and absf(rel.cross(f.aim)) < f.r + 0.55:
 				c += 2.0
+	for z in zones:
+		if not z.ours and z.t + after > z.delay - 0.5:
+			c += maxf(0.0, z.r + 0.45 - p.distance_to(z.pos)) * 3.0
 	for s in shots:
+		if s.friend != null:
+			continue
 		var d := (s.pos + s.vel * after).distance_to(p) - s.r - 0.3
 		c += maxf(0.0, 0.75 - d) ** 2 * 5.0
 	return c

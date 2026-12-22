@@ -13,6 +13,9 @@ void fragment() {
 		al = 0.16 * step(r, 1.0) + 0.3 * step(r, fill);
 		float an = atan(p.y, p.x) / 6.28318;
 		al = max(al, 0.9 * smoothstep(0.94, 0.955, r) * step(r, 1.0) * step(0.35, fract(an * 26.0)));
+	} else if (shape == 2) { // landed: a splash that fades, or a patch that stays
+		float r = length(p) + 0.05 * sin(atan(p.y, p.x) * 7.0);
+		al = 0.62 * smoothstep(1.0, 0.93, r) * smoothstep(1.0, 0.8, fill);
 	} else {
 		vec2 q = vec2(p.x, UV.y * ratio);
 		al = 0.16 + 0.3 * step(UV.y, fill);

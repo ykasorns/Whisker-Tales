@@ -1,4 +1,4 @@
-STATUS: DONE (version 1 ready for YK to try, 2026-12-22 22:20)
+STATUS: v1 DONE, v2 IN PROGRESS (10 chapters, upgrades, friends: see the end of DESIGN.md)
 
 # Whisker Tales, rebuilt from zero in Godot (YK, 2026-12-22 21:17)
 
@@ -44,3 +44,11 @@ See DESIGN.md for the design. Steps below are ticked as they finish.
 - OK the package id com.kasorns.whiskertales (cannot change after the first upload)
 - Upload key + `bash tools/release.sh`, privacy policy page, Play Console forms: see store/LISTING.md
 - Decide: delete the old Flutter game (has uncommitted work), commit this folder
+
+## v2 steps (YK 2026-12-23)
+- [x] 1 data + rules (fight.gd, foes.gd, friends.gd, save.gd v2 with migration, career bot: tools/career.sh)
+- [x] 2 models (tools/models2.py, tools/build2.sh), icons, 10 grounds (webp), 7 chapter tunes + last boss tune
+- [~] 3 view: chapters 4-6 looked at on screen; 7-10, all new bosses and the brighter-paper fix NOT looked at yet
+- [~] 4 screens written: grow_screen, sewing_box, friends_screen, contents_screen, home, result. Look at them in TH and EN
+- [ ] 5 final balance (ch5, ch7, ch10 hardest), full tests, tours, APK + web build, emulator, LISTING.md (still says 3 chapters) + pictures
+- Committed 2026-12-23 (YK said commit). Push only when YK asks.

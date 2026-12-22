@@ -1,0 +1,234 @@
+class_name HomeScreen
+extends Screen
+## Mochi's shelf: pick a book, dress up, sew, go.
+
+var name_: Label
+var info: Label
+var number: Label
+var play: Btn
+var left: Btn
+var right: Btn
+var yarn: Label
+var buttons: Label
+var away := 0
+var away_btn: Btn
+var purse: Control
+var foot: Control
+var title: Control
+var busy := false
+
+
+func build() -> void:
+	mouse_filter = MOUSE_FILTER_PASS
+	yarn = Kit.text("", 46)
+	buttons = Kit.text("", 46)
+	var pill := Cloth.new(Kit.LINEN, Color("#E5C9A2"), 50.0, 14)
+	pill.add_theme_constant_override("margin_left", 26)
+	pill.add_theme_constant_override("margin_right", 34)
+	pill.add_child(Kit.row([Kit.pic(Kit.icon("yarn"), 72), yarn, Kit.gap(16), Kit.pic(Kit.icon("button"), 66), buttons], 12))
+	var gear := Btn.make("", "", Kit.LINEN, Vector2(116, 104), 34)
+	gear.add_child(Sliders.new())
+	gear.pressed.connect(func() -> void: main.open(_with(SettingsScreen.new())))
+	purse = Kit.row([pill, gear], 0)
+	purse.add_child(Control.new())
+	purse.get_child(2).size_flags_horizontal = SIZE_EXPAND_FILL
+	purse.move_child(purse.get_child(2), 1)
+	add_child(purse)
+	title = Title.new()
+	add_child(title)
+
+	number = Kit.text("", 36, Kit.SOFT)
+	name_ = Kit.text("", 58)
+	info = Kit.text("", 36, Kit.SOFT)
+	left = Btn.make("<", "", Kit.LINEN, Vector2(104, 130), 56)
+	right = Btn.make(">", "", Kit.LINEN, Vector2(104, 130), 56)
+	left.pressed.connect(_go.bind(-1))
+	right.pressed.connect(_go.bind(1))
+	var mid := Kit.col([number, name_, info], 5)
+	mid.custom_minimum_size.x = 600
+	mid.size_flags_horizontal = SIZE_EXPAND_FILL
+	var card := Cloth.new(Kit.LINEN, Color("#D98A6C"), 60.0, 30)
+	card.add_theme_constant_override("margin_top", 22)
+	card.add_theme_constant_override("margin_bottom", 24)
+	card.add_child(Kit.row([left, mid, right], 12))
+	play = Btn.make(T.t("play"), "", Kit.CORAL, Vector2(960, 176), 70)
+	play.sound = "patch"
+	play.pressed.connect(func() -> void:
+		if not main.turning and main.chapter < _open():
+			main.turn(func() -> void: main.begin(main.chapter)))
+	var w := Btn.make(T.t("wardrobe"), "hat_beanie", Kit.LINEN, Vector2(464, 150), 44)
+	w.pressed.connect(func() -> void: main.open(_with(WardrobeScreen.new())))
+	var s := Btn.make(T.t("sewing"), "needle", Kit.LINEN, Vector2(464, 150), 44)
+	s.pressed.connect(func() -> void: main.open(_with(SewingScreen.new())))
+	if Save.data.yarn >= Balance.knit_cost(Save.data.knits):
+		_dot(w)
+	for id: String in Balance.SEWING:
+		var r := int(Save.data.sewing.get(id, 0))
+		if r < Balance.SEWING[id].max and Save.data.buttons >= Balance.sewing_cost(r):
+			_dot(s)
+			break
+	w.size_flags_horizontal = SIZE_EXPAND_FILL
+	s.size_flags_horizontal = SIZE_EXPAND_FILL
+	foot = Kit.col([card, play, Kit.row([w, s], 28)], 28)
+	add_child(foot)
+
+	away = Save.away_yarn(int(Time.get_unix_time_from_system()))
+	if away > 0:
+		away_btn = Btn.make("+%d" % away, "chest", Kit.LINEN, Vector2(230, 230), 46, true)
+		away_btn.tooltip_text = T.t("away")
+		away_btn.pressed.connect(_collect)
+		add_child(away_btn)
+	resized.connect(_place)
+	_show()
+	_place()
+	deal([title, card, play, w, s] + ([away_btn] if away > 0 else []), 0.05)
+
+
+func _with(s: Screen) -> Screen:
+	s.main = main
+	return s
+
+
+func _open() -> int:
+	return mini(int(Save.data.open), 4)
+
+
+func _dot(b: Btn) -> void:
+	var d := Dot.new()
+	b.add_child(d)
+
+
+func _place() -> void:
+	var w := minf(size.x - 60.0, 1000.0)
+	var x := (size.x - w) / 2.0
+	purse.position = Vector2(x, main.top + 36)
+	purse.size = Vector2(w, 104)
+	title.position = Vector2(size.x / 2.0, main.top + 300)
+	foot.size = Vector2(w, 0)
+	var h := foot.get_combined_minimum_size().y
+	foot.position = Vector2(x, size.y - h - 70.0)
+	foot.size = Vector2(w, h)
+	if away_btn:
+		away_btn.position = Vector2(x + 6, foot.position.y - 290.0)
+		away_btn.size = Vector2(230, 230)
+
+
+func _show() -> void:
+	yarn.text = str(int(Save.data.yarn))
+	buttons.text = str(int(Save.data.buttons))
+	var c: int = main.chapter
+	var is_open := c < _open()
+	left.visible = true
+	left.modulate.a = 1.0 if c > 0 else 0.0
+	right.modulate.a = 1.0 if c < 3 else 0.0
+	if c == 3:
+		number.text = "∞"
+		name_.text = T.t("endless")
+		info.text = (T.t("best", int(Save.data.endless)) if int(Save.data.endless) > 0 else T.t("fresh")) if is_open else T.t("locked")
+	else:
+		number.text = T.t("chapter", c + 1)
+		name_.text = T.t(Balance.CHAPTERS[c].id)
+		info.text = T.t("locked") if not is_open else (T.t("done") if int(Save.data.won[c]) > 0 else (T.t("best", int(Save.data.best[c])) if int(Save.data.best[c]) > 0 else T.t("fresh")))
+	play.disabled = not is_open
+	play.paint(Kit.CORAL)
+
+
+func _go(d: int) -> void:
+	var c := clampi(main.chapter + d, 0, 3)
+	if c == main.chapter or busy or main.turning:
+		return
+	busy = true
+	main.chapter = c
+	_show()
+	await main.turn(func() -> void: main.show_chapter(c))
+	busy = false
+
+
+func _collect() -> void:
+	Save.data.yarn = int(Save.data.yarn) + away
+	Save.data.last = int(Time.get_unix_time_from_system())
+	Save.write()
+	Sound.play("reveal1")
+	main.arena.drop_yarn(Vector3(-1.0, 0.5, 1.6), mini(away, 24))
+	main.arena.hero.squash_v += 6.0
+	away_btn.queue_free()
+	away_btn = null
+	_show()
+	Kit.pulse(yarn, 0.3)
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and main.arena.home:
+		var p: Vector2 = main.arena.cam.unproject_position(main.arena.hero.position + Vector3(0, 0.7, 0))
+		if p.distance_to(e.position) < 260.0:  # everyone will poke the cat
+			main.arena.hero.squash_v += [7.0, -8.0][randi() % 2]
+			main.arena.puff(main.arena.hero.position + Vector3(0, 1.3, 0.2), Color("#F28C7A"), 6, 2.4)
+			main.arena.home_state = "win"
+			Sound.play("purr")
+			get_tree().create_timer(1.1).timeout.connect(func() -> void: main.arena.home_state = "")
+
+
+## The name, letter by letter, like felt letters pinned on a line.
+class Title:
+	extends Control
+	var t := 0.0
+
+	func _ready() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+
+	func _draw() -> void:
+		var f := Kit.font()
+		for line in 2:
+			var s: String = ["Whisker", "Tales"][line]
+			var fs := 148 if line == 0 else 128
+			var w := 0.0
+			for ch in s:
+				w += f.get_string_size(ch, 0, -1, fs).x + 2.0
+			var x := -w / 2.0
+			for i in s.length():
+				var cw := f.get_string_size(s[i], 0, -1, fs).x
+				var a := sin(t * 1.4 + i * 0.8 + line * 2.0) * 0.045
+				draw_set_transform(Vector2(x + cw / 2.0, line * 124.0 + sin(t * 1.8 + i * 0.7) * 4.0), a)
+				var at := Vector2(-cw / 2.0, fs * 0.3)
+				var col: Color = [Kit.CORAL, Kit.SUN, Kit.TEAL, Color("#F2F0E4"), Color("#B682C9")][(i + line * 3) % 5]
+				draw_string_outline(f, at + Vector2(0, 9), s[i], 0, -1, fs, 44, Color(0.24, 0.14, 0.09, 0.35))
+				draw_string_outline(f, at, s[i], 0, -1, fs, 40, Kit.INK)
+				draw_string_outline(f, at, s[i], 0, -1, fs, 16, Color("#FFF8E8"))
+				draw_string(f, at, s[i], 0, -1, fs, col)
+				x += cw + 2.0
+
+
+## Three little sliders: settings.
+class Sliders:
+	extends Control
+
+	func _ready() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		for i in 3:
+			var y := 31.0 + i * 17.0
+			draw_line(Vector2(34, y), Vector2(82, y), Kit.INK, 6.0, true)
+			draw_circle(Vector2([46, 70, 54][i], y), 8.5, Kit.CORAL)
+
+
+class Dot:
+	extends Control
+	var t := 0.0
+
+	func _ready() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+
+	func _draw() -> void:
+		var r := 19.0 + sin(t * 5.0) * 2.5
+		draw_circle(Vector2(-18, 14), r + 6.0, Color("#FFF8E8"))
+		draw_circle(Vector2(-18, 14), r, Kit.CORAL)

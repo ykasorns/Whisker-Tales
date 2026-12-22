@@ -1,0 +1,115 @@
+class_name RunPlan
+extends RefCounted
+## One dive into the book: which page we are on, what waits there, and what
+## Mochi has picked up on the way.
+
+var chapter := 0
+var page := 0  # 0-based
+var endless := false
+var perks := {}
+var hp := 100.0
+var stats := {}
+var yarn := 0
+var buttons := 0
+var kills := 0
+var tutorial := false
+var rng := RandomNumberGenerator.new()
+
+
+func start(chapter_: int, stats_: Dictionary, endless_ := false, seed_ := 0) -> void:
+	chapter = chapter_
+	endless = endless_
+	stats = stats_
+	hp = stats.hp
+	rng.seed = seed_ if seed_ != 0 else randi()
+
+
+func world() -> int:
+	return (page / Balance.PAGES) % 3 if endless else chapter
+
+
+func in_book() -> int:
+	return page % Balance.PAGES
+
+
+func is_boss() -> bool:
+	return in_book() == Balance.PAGES - 1
+
+
+func is_treasure() -> bool:
+	return in_book() == 3
+
+
+func last_page() -> bool:
+	return not endless and page == Balance.PAGES - 1
+
+
+func level() -> float:
+	var c: Dictionary = Balance.CHAPTERS[world()]
+	var loops: int = page / Balance.PAGES if endless else 0
+	var base: float = c.hp if not endless else pow(1.75, loops)
+	return base * (1.0 + 0.13 * in_book())
+
+
+func hurt_scale() -> float:
+	var c: Dictionary = Balance.CHAPTERS[world()]
+	var base: float = c.dmg if not endless else pow(1.38, page / Balance.PAGES)
+	return base * (1.0 + 0.04 * in_book())
+
+
+func waves() -> Array:
+	if tutorial and page == 0:
+		return [["pompom"], ["pompom", "pompom"], ["pompom", "pompom", "pompom"]]
+	var c: Dictionary = Balance.CHAPTERS[world()]
+	if is_boss():
+		return [[c.boss]]
+	var kinds: Array = c.foes.slice(0, mini(c.foes.size(), 1 + in_book() / 1 + (1 if chapter > 0 or endless else 0)))
+	var out := []
+	var count := 3 if in_book() < 3 else 4
+	for w in count:
+		var left := 3.0 + in_book() * 0.8 + w * 1.0 + chapter * 0.6 + (minf(page / Balance.PAGES, 5) * 0.7 if endless else 0.0)
+		var one := []
+		while left >= 1.0 and one.size() < 11:
+			var k: String = kinds[rng.randi() % kinds.size()]
+			if Balance.FOES[k].cost > left:
+				k = kinds[0]
+				if Balance.FOES[k].cost > left:
+					break
+			one.append(k)
+			left -= Balance.FOES[k].cost
+		out.append(one)
+	return out
+
+
+func make_fight() -> Fight:
+	var f := Fight.new()
+	f.setup(stats, perks, hp, waves(), level(), hurt_scale(), rng.randi())
+	return f
+
+
+func perk_choices(n := 3) -> Array[String]:
+	var pool: Array[String] = []
+	for id: String in Balance.PERKS:
+		if perks.get(id, 0) < Balance.PERKS[id].max:
+			pool.append(id)
+	var out: Array[String] = []
+	while out.size() < n and not pool.is_empty():
+		var i := rng.randi() % pool.size()
+		out.append(pool[i])
+		pool.remove_at(i)
+	return out
+
+
+func take(id: String) -> void:
+	perks[id] = perks.get(id, 0) + 1
+	if id == "fluffy":
+		hp += Balance.PERKS.fluffy.v
+	hp = minf(hp, hp_max())
+
+
+func hp_max() -> float:
+	return stats.hp + perks.get("fluffy", 0) * Balance.PERKS.fluffy.v
+
+
+func mend(part: float) -> void:
+	hp = minf(hp_max(), hp + hp_max() * part)

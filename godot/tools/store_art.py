@@ -25,8 +25,7 @@ im = Image.open("store/feature_raw.png").convert("RGBA")
 logo(im, 425, 16, 88)
 im.convert("RGB").save("store/feature_1024x500.png")
 Image.open("icon.png").convert("RGBA").save("store/icon_512.png")
-PICK = {"th": ["s_th/0", "u1_th/3", "u2_th/3", "s_th/7", "u3_th/1", "s_th/8", "s_th/9", "s_th/5"],
-        "en": ["s_en/0", "u1_en/1", "u2_en/4", "s_en/7", "u3_en/2", "s_en/8", "s_en/9", "s_en/5"]}
+PICK = {l: [f"{t}_{l}/{n}" for t, n in (("sta", "a"), ("sta", "c"), ("sta", "e"), ("stb", "d"), ("stb", "e"), ("stb", "a"), ("stb", "b"), ("stc", "a"))] for l in ("th", "en")}
 for lang, names in PICK.items():
     os.makedirs(f"store/{lang}", exist_ok=True)
     for i, n in enumerate(names, 1):

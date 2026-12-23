@@ -4,7 +4,7 @@ extends Screen
 
 var cells := {}
 var picked := ""
-var yarn: Label
+var treats: Label
 var room: Label
 var face: TextureRect
 var name_: Label
@@ -16,9 +16,9 @@ var feed: Btn
 
 func build() -> void:
 	dim(0.55)
-	yarn = Kit.text("", 48)
+	treats = Kit.text("", 48)
 	room = Kit.text("", 32, Kit.SOFT)
-	var head := Kit.row([Kit.text(T.t("friends"), 64), Kit.gap(20), Kit.pic(Kit.icon("yarn"), 74), yarn], 12)
+	var head := Kit.row([Kit.text(T.t("friends"), 64), Kit.gap(20), Kit.pic(Kit.icon("cookie"), 74), treats], 12)
 	var grid := Kit.col([], 16)
 	for r in 2:
 		var line := Kit.row([], 14)
@@ -41,7 +41,7 @@ func build() -> void:
 		Save.walk_with(picked)
 		_show()
 		Kit.pulse(cells[picked], 0.16))
-	feed = Btn.make(" ", "yarn", Kit.CORAL, Vector2(440, 130), 44)
+	feed = Btn.make(" ", "cookie", Kit.CORAL, Vector2(440, 130), 44)
 	feed.sound = ""
 	feed.pressed.connect(func() -> void:
 		if Save.feed(picked):
@@ -70,7 +70,7 @@ func _pick(id: String) -> void:
 
 
 func _show() -> void:
-	yarn.text = str(int(Save.data.yarn))
+	treats.text = str(int(Save.data.treats))
 	room.text = T.t("room%d" % Save.room())
 	for c: Cell in cells.values():
 		c.on = c.id == picked
@@ -94,7 +94,7 @@ func _show() -> void:
 	var full := lv >= Balance.PET_MAX
 	feed.words(T.t("grown") if full else "%s  %d" % [T.t("feed"), Balance.feed_cost(maxi(1, lv))])
 	feed.image.visible = not full
-	feed.disabled = lv == 0 or full or int(Save.data.yarn) < Balance.feed_cost(lv)
+	feed.disabled = lv == 0 or full or int(Save.data.treats) < Balance.feed_cost(lv)
 	feed.paint(Kit.CORAL)
 
 

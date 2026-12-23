@@ -25,6 +25,11 @@ signal friend_acted(p: Friend, at: Vector2, radius: float)
 signal boom(at: Vector2, radius: float)
 signal boss_phase(f: Foe, phase: int)
 signal wave_started(i: int, total: int)
+signal foe_left(f: Foe)  # gone without being beaten
+signal pick_added(p: Pick)
+signal pick_gone(p: Pick, taken: bool)
+signal scored(at: Vector2, amount: int)
+signal basket_changed(left: int)
 signal ended(won: bool)
 
 
@@ -109,6 +114,15 @@ class Zone:
 	var ours := false  # true: ours, it hurts the foes
 
 
+## Something to pick up from the page.
+class Pick:
+	var pos: Vector2
+	var worth := 1
+	var t := 0.0
+	var life := 6.0
+	var dead := false
+
+
 class Friend:
 	var id := ""
 	var lv := 1
@@ -157,6 +171,15 @@ var level := 1.0  # hp scale of the foes
 var hurt_scale := 1.0
 var needle_a := 0.0
 var _next_wave := 0.6
+# a daily dungeon: the rules are in trials.gd
+var rule := ""  # "" is an ordinary page
+var tier := 1
+var limit := 60.0
+var clock := 60.0
+var score := 0
+var picks: Array[Pick] = []
+var basket := 0  # cookies still in it
+var beats := {}  # name -> seconds until it happens again
 
 
 func setup(stats_: Dictionary, perks_: Dictionary, hp_: float, waves_: Array, level_: float, hurt_: float, seed__: int) -> void:
@@ -224,9 +247,15 @@ func step(dt: float) -> void:
 	if over:
 		return
 	time += dt
-	_waves(dt)
+	if rule == "":
+		_waves(dt)
+	else:
+		Trials.step(self, dt)
+		if over:
+			return
 	_hero(dt)
-	_throw(dt)
+	if rule != "stars":
+		_throw(dt)
 	for b in balls:
 		_ball(b, dt)
 	for f in foes:
@@ -326,7 +355,7 @@ func _hero(dt: float) -> void:
 	if safe > 0.0:
 		return
 	for f in foes:
-		if f.solid() and f.pos.distance_to(hero_pos) < f.r * 0.85 + Balance.HERO.radius:
+		if f.dmg > 0.0 and f.solid() and f.pos.distance_to(hero_pos) < f.r * 0.85 + Balance.HERO.radius:
 			hurt(f.dmg)
 			f.push += (f.pos - hero_pos).normalized() * (1.5 if f.boss else 5.0)
 			break
@@ -547,6 +576,8 @@ func _damage(f: Foe, amount: float, kind: String) -> void:
 	f.dead = true
 	kills += 1
 	foe_died.emit(f)
+	if rule != "":
+		Trials.beaten(self, f)
 	var d: Dictionary = Balance.FOES[f.kind]
 	if d.has("burst"):
 		for i: int in d.burst:
@@ -619,6 +650,13 @@ func fire(at: Vector2, vel: Vector2, dmg: float, kind := "pin", r := 0.16) -> Sh
 	shots.append(s)
 	shot_fired.emit(s)
 	return s
+
+
+## Walks off the page: no fluff, no yarn.
+func leave(f: Foe) -> void:
+	if not f.dead:
+		f.dead = true
+		foe_left.emit(f)
 
 
 func _drop(s: Shot) -> void:
@@ -900,7 +938,7 @@ func _wolf(f: Foe, to: Vector2, _dt: float) -> Vector2:
 func autopilot(skill := 1.0) -> void:
 	var best := Vector2.ZERO
 	var low := INF
-	var near := _nearest(hero_pos, 99.0, [])
+	var near := _nearest(hero_pos, 99.0, []) if rule != "guard" else Trials.threat(self)
 	for i in 17:
 		var d := Vector2.ZERO if i == 16 else Vector2.from_angle(TAU * i / 16.0)
 		var cost := _danger(hero_pos + d * speed() * 0.28, 0.28) + _danger(hero_pos + d * speed() * 0.6, 0.6) * 0.7 * skill
@@ -910,6 +948,8 @@ func autopilot(skill := 1.0) -> void:
 		var e: Vector2 = Balance.ARENA - (hero_pos + d * 1.2).abs()
 		cost += (maxf(0.0, 1.3 - e.x) + maxf(0.0, 1.3 - e.y)) * 0.5
 		cost += (d - move).length() * 0.06
+		if rule == "stars":
+			cost += Trials.pull(self, hero_pos + d * speed() * 0.35)
 		if cost < low:
 			low = cost
 			best = d

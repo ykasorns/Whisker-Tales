@@ -32,7 +32,7 @@ Never more than one number that matters on screen at a time.
 Book → chapter → 8 pages (about 20–35 s each). Enemies pop up out of the paper like a
 pop-up book. Clear the page → pick 1 of 3 patches → the page turns (real page curl).
 Page 4 is a rest/treasure page after a harder wave, page 8 is the boss.
-Dead = the run ends, you keep all yarn. No energy, no timers, no ads in version 1.
+Dead = the run ends, you keep all yarn. No energy, no timers, no ads. (Chapters are never limited. Only the daily dungeons count runs, see below.)
 
 ### Chapters
 1. Felt Meadow — boss: Old Tangle (a huge knot that rolls and spits loops)
@@ -118,4 +118,24 @@ Gear (wardrobe) stays as it is: luck. Level is time. Quilt is choice. Buttons ar
 ## Friends
 One walks with Mochi, two once five are home. Each does one thing by itself, and it has to
 help the link-and-snap: gather, hold, open, heal, shield.
-Fed with yarn, no new currency. Level 1-10; at 5 a bow and a stronger trick.
+Fed with treats, from the picnic dungeon and from every boss. Level 1-10; at 5 a bow and a stronger trick.
+
+# Daily dungeons (YK, 2026-12-23)
+One dungeon for every resource. Open after the first boss. Three runs a day in each, reset at
+the phone's midnight. The run is spent at the door; whatever was won is always paid, also when
+the player leaves early, falls, or the phone closes the game. The score is saved every 4 s, so a
+closed browser tab loses a few seconds at most. No tickets, no re-rolls, no ads.
+
+| id | gives | used for | how it is played |
+|---|---|---|---|
+| cave | yarn | wardrobe | 60 s of enemies without end. Score = beaten. Golden pompoms flee and count 6 |
+| vault | buttons | sewing box | 60 s against one hungry chest. Shut = armoured, only a snap gets in. Open = hit it |
+| meteor | xp | Mochi's level | 45 s, no enemies and no throwing. Catch falling stars, keep out of the red circles |
+| picnic | treats | friends | 80 s. Ants carry off 20 cookies. Beat a carrier and the cookie comes back. Score = left |
+
+- 10 levels each, own strength (not the chapter's): every level x1.21. Two stars open the next.
+- Three stars once = that level can be collected without playing (it still costs a run).
+- Three patches are lent for the day, the same for everyone that day, the first fits the dungeon.
+- Leaving the picnic early pays by the share of the time that was guarded.
+- Never needed: bots finish all ten chapters without dungeons (about 28-36 runs), with them in about 18-25.
+- Code: rules `scripts/trials.gd`, numbers `Balance.TRIALS`, state in `Save` (daily, trials, pend).

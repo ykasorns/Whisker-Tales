@@ -1,7 +1,7 @@
 extends SceneTree
 # Renders UI icons from the 3D models: -s tests/icons.gd
 const TINT := {"yarn": "#F0634F", "button": "#F3B23C", "rock": "#8CC060", "mitt": "#EF7F6B", "needle": "#F4F8FF", "spring": "#F3B23C", "flake": "#BFE6F7", "bell": "#F3B23C", "pin": "#F7C948"}
-const YAW := {"mitt": 10, "button": 15, "fish": -20, "moon": -15, "needle": 40, "chest": 0, "knot": 0, "wolf": 25, "mothqueen": 0, "tangle": 10}
+const YAW := {"mitt": 10, "button": 15, "fish": -20, "moon": -15, "needle": 40, "chest": 0, "knot": 0, "wolf": 25, "star": 0, "cookie": 0, "mimic": 18, "mothqueen": 0, "tangle": 10}
 func _init() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(512, 512); vp.transparent_bg = true; vp.own_world_3d = true
@@ -15,7 +15,7 @@ func _init() -> void:
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; vp.add_child(cam)
 	var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/plush.gdshader")
 	var jobs := []
-	for n in ["yarn", "button", "heart", "chest", "spring", "flame", "flake", "knot", "paw", "rock", "needle", "fish", "bell", "bolt", "moon", "mitt", "hat_acorn", "hat_beanie", "hat_frog", "hat_witch", "hat_crown", "tangle", "mothqueen", "wolf", "octopus", "gingerking", "scarecrow", "nutcracker", "cobra", "kite", "unraveler", "chick", "mouse", "seal", "turtle", "piglet", "owl", "pup", "fennec", "dragonet", "starfox"]:
+	for n in ["yarn", "button", "heart", "chest", "spring", "flame", "flake", "knot", "paw", "rock", "needle", "fish", "bell", "bolt", "moon", "mitt", "hat_acorn", "hat_beanie", "hat_frog", "hat_witch", "hat_crown", "tangle", "mothqueen", "wolf", "octopus", "gingerking", "scarecrow", "nutcracker", "cobra", "kite", "unraveler", "chick", "mouse", "seal", "turtle", "piglet", "owl", "pup", "fennec", "dragonet", "starfox", "mimic", "goldpom", "star", "cookie", "ant", "picnic"]:
 		if OS.get_cmdline_user_args().is_empty() or n in OS.get_cmdline_user_args(): jobs.append([n, n, TINT.get(n, "#FFFFFF")])
 	var cloth := ["#CDB694", "#8CC060", "#4FB0D0", "#A873C8", "#F3B23C"]
 	for i in 5 if OS.get_cmdline_user_args().is_empty() else 0:
@@ -24,7 +24,7 @@ func _init() -> void:
 		jobs.append(["scarf_%d" % i, "mochi", cloth[i]])
 	for j in jobs:
 		var n: Node3D = load("res://models/%s.glb" % j[1]).instantiate()
-		mat.set_shader_parameter("tint", Color(j[2]))
+		mat.set_shader_parameter("tint", Color(j[2]) * (1.35 if j[0] in ["star", "goldpom", "cookie"] else 1.0))
 		var box := AABB(); var first := true
 		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			if j[0].begins_with("scarf") and not String(m.name).begins_with("scarf"):

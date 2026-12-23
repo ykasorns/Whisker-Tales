@@ -20,6 +20,8 @@ func build() -> void:
 	var loot := [Kit.pic(Kit.icon("yarn"), 110), count]
 	if out.buttons > 0:
 		loot += [Kit.gap(30), Kit.pic(Kit.icon("button"), 100), Kit.text("+%d" % out.buttons, 72)]
+	if out.treats > 0:
+		loot += [Kit.gap(30), Kit.pic(Kit.icon("cookie"), 100), Kit.text("+%d" % out.treats, 72)]
 	var kids := [title, sub, Kit.gap(6), seam, Kit.gap(6), Kit.row(loot, 16)]
 	kids.append(Kit.text(T.t("xp", out.xp), 38, Kit.SOFT))
 	var bar := XpGrow.new()

@@ -51,6 +51,10 @@ const FOES := {
 	"alien": {"hp": 42.0, "dmg": 13.2, "speed": 1.4, "r": 0.42, "cost": 2.0, "yarn": 3, "ai": "blink", "walk": 1.7, "tell": 0.55, "n": 3, "spread": 0.3, "v": 5.2, "shot": "orb"},
 	"ufo": {"hp": 58.0, "dmg": 13.2, "speed": 2.0, "r": 0.5, "cost": 2.5, "yarn": 3, "fly": true, "ai": "ufo", "walk": 1.8, "cast": 1.6, "v": 3.5, "shot": "orb"},
 	"comet": {"hp": 48.0, "dmg": 15.0, "speed": 1.5, "r": 0.44, "cost": 2.2, "yarn": 3, "fly": true, "ai": "charge", "walk": 1.4, "range": 6.5, "tell": 0.7, "dash": 0.6, "v": 10.0, "rest": 0.9, "trail": 0.5},
+	# the daily dungeons
+	"goldpom": {"hp": 34.0, "dmg": 0.0, "speed": 3.5, "r": 0.42, "cost": 1.5, "yarn": 0, "ai": "flee", "stay": 9.0},
+	"ant": {"hp": 24.0, "dmg": 7.0, "speed": 1.45, "r": 0.38, "cost": 1.0, "yarn": 0, "ai": "thief"},
+	"mimic": {"hp": 640.0, "dmg": 15.0, "speed": 1.1, "r": 0.85, "cost": 0.0, "yarn": 0, "ai": "mimic", "tell": 0.6, "air": 0.6, "zone": 1.45},
 	# bosses
 	"tangle": {"hp": 760.0, "dmg": 22.0, "speed": 1.0, "r": 0.85, "cost": 0.0, "yarn": 30},
 	"mothqueen": {"hp": 760.0, "dmg": 16.0, "speed": 2.2, "r": 0.75, "cost": 0.0, "yarn": 45},
@@ -81,11 +85,11 @@ const CHAPTERS := [
 	{"id": "winter", "boss": "wolf", "friend": "seal", "foes": ["snowlet", "penguin", "sock"], "hp": 1.95, "dmg": 1.95},
 	{"id": "beach", "boss": "octopus", "friend": "turtle", "foes": ["crab", "jelly", "puffer"], "hp": 2.6, "dmg": 2.5},
 	{"id": "bakery", "boss": "gingerking", "friend": "piglet", "foes": ["gummy", "donut", "cupcake"], "hp": 3.2, "dmg": 2.8},
-	{"id": "hollow", "boss": "scarecrow", "friend": "owl", "foes": ["bat", "ghost", "pumpkin"], "hp": 4.3, "dmg": 3.8},
-	{"id": "toybox", "boss": "nutcracker", "friend": "pup", "foes": ["top", "robot", "jackbox"], "hp": 5.3, "dmg": 4.5},
-	{"id": "desert", "boss": "cobra", "friend": "fennec", "foes": ["snake", "scorpion", "cactus"], "hp": 6.8, "dmg": 5.8},
+	{"id": "hollow", "boss": "scarecrow", "friend": "owl", "foes": ["bat", "ghost", "pumpkin"], "hp": 4.2, "dmg": 3.5},
+	{"id": "toybox", "boss": "nutcracker", "friend": "pup", "foes": ["top", "robot", "jackbox"], "hp": 5.0, "dmg": 4.1},
+	{"id": "desert", "boss": "cobra", "friend": "fennec", "foes": ["snake", "scorpion", "cactus"], "hp": 6.6, "dmg": 5.5},
 	{"id": "sky", "boss": "kite", "friend": "dragonet", "foes": ["crane", "storm", "balloon"], "hp": 8.2, "dmg": 7.0},
-	{"id": "stars", "boss": "unraveler", "friend": "starfox", "foes": ["alien", "comet", "ufo"], "hp": 9.4, "dmg": 7.6},
+	{"id": "stars", "boss": "unraveler", "friend": "starfox", "foes": ["alien", "comet", "ufo"], "hp": 9.2, "dmg": 7.2},
 ]
 const ENDLESS := 10  # its place on the shelf, after the ten chapters
 const ENDLESS_AFTER := 3  # opens once this many chapters are sewn up
@@ -103,6 +107,59 @@ const PETS := {
 	"dragonet": {"cd": 5.0, "v": 0.6},
 	"starfox": {"cd": 9.0, "v": 1.4},
 }
+## The daily dungeons: one for every resource, and each is played its own way.
+## rush: beat as many as you can. break: crack the chest open, layer by layer.
+## stars: no fighting, catch and dodge. guard: keep the ants off the basket.
+## goals: score for one, two and three stars. pool: patches a day can lend.
+const TRIALS := {
+	"cave": {"rule": "rush", "gives": "yarn", "time": 60.0, "hp": 2.2, "dmg": 1.2, "goals": [55, 100, 145], "pool": ["bounce", "twin", "paws", "big", "hot", "knot", "needles"]},
+	"vault": {"rule": "break", "gives": "buttons", "time": 60.0, "hp": 3.0, "dmg": 1.3, "goals": [34, 67, 100], "pool": ["knot", "paws", "hot", "needles", "moonlit", "twin", "fluffy"]},
+	"meteor": {"rule": "stars", "gives": "xp", "time": 45.0, "hp": 1.0, "dmg": 1.8, "goals": [24, 42, 60], "pool": ["catnip", "fluffy", "lives"]},
+	"picnic": {"rule": "guard", "gives": "treats", "time": 80.0, "hp": 2.2, "dmg": 1.3, "goals": [8, 14, 18], "pool": ["bounce", "frost", "knot", "paws", "twin", "hot"]},
+}
+const TRIAL_RUNS := 3  # a day, for each of them
+const TRIAL_TIERS := 10
+const TRIAL_STEP := 1.21  # how much stronger every level is
+const TRIAL_AFTER := 1  # they open once this many chapters are sewn up
+const PICNIC := 20  # cookies in the basket
+
+
+## What three stars pay.
+static func trial_full(id: String, tier: int) -> int:
+	match TRIALS[id].gives:
+		"yarn": return roundi(70 * (1.0 + 0.5 * (tier - 1)))
+		"buttons": return 2 + tier
+		"xp": return roundi(36 * (1.0 + 0.5 * (tier - 1)))
+	return 6 + 3 * tier
+
+
+## Part of the full pay for a score. Every bit counts, even without a star.
+static func trial_pay(id: String, tier: int, score: int) -> int:
+	var k := clampf(score / float(TRIALS[id].goals[2]), 0.0, 1.0)
+	return maxi(1 if score > 0 else 0, roundi(trial_full(id, tier) * k))
+
+
+static func trial_stars(id: String, score: int) -> int:
+	return TRIALS[id].goals.filter(func(g: int) -> bool: return score >= g).size()
+
+
+## The patches lent today: three from the dungeon's own pool, other ones tomorrow.
+static func trial_perks(id: String, day: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%s %d" % [id, day])
+	var pool: Array = TRIALS[id].pool.duplicate()
+	var out := {}
+	while out.size() < 3:  # the first of the pool always comes along: the dungeon is made for it
+		var p: String = pool.pop_at(0 if out.is_empty() else r.randi() % pool.size())
+		out[p] = mini(2, PERKS[p].max)
+	return out
+
+
+## Treats a beaten boss leaves behind.
+static func boss_treats(chapter: int) -> int:
+	return 3 + chapter
+
+
 const PET_MAX := 10
 const PET_STAR := 5  # here the trick grows a second part
 const SECOND_PET := 5  # friends at home before two may come along
@@ -196,7 +253,7 @@ static func page_xp(chapter: int, boss: bool) -> int:
 
 
 static func feed_cost(level: int) -> int:
-	return 15 * level * (level + 1)
+	return 2 + level * level
 
 
 static func duplicates_needed(level: int) -> int:

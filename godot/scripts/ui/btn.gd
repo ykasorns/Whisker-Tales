@@ -24,8 +24,10 @@ static func make(words: String, icon_ := "", color_ := Kit.CORAL, min_ := Vector
 	b.box.add_theme_constant_override("separation", 0 if upright else 18)
 	b.box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.face.add_child(b.box)
+	if upright:
+		b.face.add_theme_constant_override("margin_bottom", 14)
 	if icon_ != "":
-		b.image = Kit.pic(Kit.icon(icon_), min_.y * (0.62 if upright else 0.6))
+		b.image = Kit.pic(Kit.icon(icon_), min_.y * (0.54 if upright else 0.6))
 		b.box.add_child(b.image)
 	if words != "":
 		b.label = Kit.text(words, font_size, Kit.INK if color_.get_luminance() > 0.55 else Color("#FFF8E8"))

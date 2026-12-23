@@ -59,7 +59,10 @@ func _ready() -> void:
 			"wardrobe":
 				var w := WardrobeScreen.new(); w.main = main; main.open(w)
 			"screen":
-				var o: Screen = {"grow": GrowScreen, "friends": FriendsScreen, "contents": ContentsScreen}[n[0]].new(); o.main = main; main.open(o)
+				var o: Screen = {"grow": GrowScreen, "friends": FriendsScreen, "contents": ContentsScreen, "dungeon": DungeonScreen}[n[0]].new(); o.main = main; main.open(o)
+			"trial": main.begin_trial(n[0], int(n[1]) if n.size() > 1 else 1)
+			"clock": main.fight.clock = float(n[0])
+			"score": main.fight.score = int(n[0])
 			"knit": main.screen._knit()
 			"seed": main.rng.seed = int(n[0])
 			"perk": main.plan.take(n[0])

@@ -557,6 +557,88 @@ def candy():
 def bow(): return [Part("bow", [0, 0, 0], [*[ell([s * .11, 0, 0], (.12, .08, .04), CORAL, KNIT, .01, rot(0, 0, s * 18)) for s in (-1, 1)], ell([0, 0, .02], .045, SUN, GLOSS, .005)], .018, ao=.03)]
 
 
+# --- the daily dungeons ---------------------------------------------------------------------------
+
+def cookie_at(c, r, k=.01, R=None, seed=1):
+    c = np.array(c, float); R = np.eye(3) if R is None else R; q = np.random.default_rng(seed)
+    chips = [ell(c + R @ np.array([r * .68 * d * np.cos(a), r * .2, r * .68 * d * np.sin(a)]), r * .13, "#5A3420", GLOSS, .003) for a, d in zip(np.linspace(0, TAU, 7)[:-1] + q.uniform(-.3, .3, 6), q.uniform(.35, 1, 6))]
+    return [bumpy(ell(c, (r, r * .26, r), "#D9A05B", FELT, k, R), r * .05, 16), *chips]
+
+
+@model
+def cookie(): return [Part("cookie", [0, 0, 0], cookie_at([0, .2, 0], .34, .01, rot(62, 0, -14)), .022, ao=.03)]
+
+
+@model
+def goldpom():
+    g = lambda p: rgb("#F7C437") * (.9 + .22 * np.sin(p[:, 0:1] * 31) * np.sin(p[:, 1:2] * 29) * np.sin(p[:, 2:3] * 33))
+    b = [bumpy(ell([0, .44, 0], (.36, .35, .35), g), .035, 13), *eyes(.13, .5, .335, .07, 1.3), *smile(.38, .36, .05), *[ell([s * .22, .41, .29], (.055, .035, .03), "#F08A6B", FELT, .004) for s in (-1, 1)]]
+    crown = [cyl([0, .8, 0], .17, .09, "#EF6A57", KNIT, .01), *[cap([.16 * np.sin(a), .83, .16 * np.cos(a)], [.19 * np.sin(a), .96, .19 * np.cos(a)], .035, .02, "#EF6A57", KNIT, .01) for a in np.linspace(0, TAU, 6)[:-1]], *[ell([.19 * np.sin(a), .98, .19 * np.cos(a)], .035, "#FFF4DC", GLOSS, .003) for a in np.linspace(0, TAU, 6)[:-1]]]
+    return [Part("body", [0, .1, 0], b + crown, .022, ao=.05), *[Part("foot_" + n, [s * .13, .12, .05], [ell([s * .13, .06, .08], (.085, .06, .12), "#D98A2C", FELT)], .02) for s, n in SIDES]]
+
+
+@model
+def ant():
+    d, l = "#8C4A34", "#A9604A"
+    b = [ell([0, .34, -.36], (.24, .22, .29), stripes(d, "#743A28", 2, .16), FELT), ell([0, .3, 0], (.13, .13, .15), l, FELT, .04), ell([0, .42, .28], (.22, .2, .19), l, FELT, .04), *eyes(.1, .46, .43, .062, 1.3), *smile(.35, .465, .05), ell([.16, .38, .4], (.04, .028, .025), BLUSH, FELT, .003), ell([-.16, .38, .4], (.04, .028, .025), BLUSH, FELT, .003)]
+    for s in (-1, 1): b += [*path([[s * .08, .58, .3], [s * .13, .76, .34], [s * .2, .8, .44]], .02, .018, d, FELT, .01, 7), ell([s * .2, .8, .45], .035, d, FELT, .005)]
+    ps = [Part("body", [0, .25, 0], b, .021, ao=.06)]
+    for i, (z, o) in enumerate(((.12, .2), (0, 0), (-.12, -.2))):
+        for s, n in SIDES: ps.append(Part(f"leg{i}_{n}", [s * .1, .28, z], path([[s * .1, .28, z], [s * .28, .36, z + o * .5], [s * .4, .03, z + o]], .032, .028, d, FELT, .01, 9), .02))
+    return ps + [Part("load", [0, .62, -.1], cookie_at([0, .7, -.16], .27, .01, rot(10, 0, 8)), .022, "body", ao=.03)]
+
+
+@model
+def mimic():
+    w = lambda p: np.where((np.mod(p[:, 1:2] * 5.2, 1) < .07), rgb("#6E3F22"), rgb("#A8683A") * (.93 + .1 * np.sin(p[:, 0:1] * 23 + 4 * np.sin(p[:, 1:2] * 9))))
+    G = "#F0B93C"
+    b = [box([0, .38, 0], (.78, .34, .52), w, WOOD, .01, None, .05), *[box([s * .55, .38, 0], (.09, .355, .545), G, METAL, .004, None, .03) for s in (-1, 1)], box([0, .7, 0], (.68, .1, .43), "#4A1F2B", FELT, .004, None, .02, cut=True),
+         *[cap([x, .7, .47], [x, .86 - .04 * (i % 2), .46], .065, .012, "#FFF6E2", GLOSS, .006) for i, x in enumerate(np.linspace(-.62, .62, 9))],
+         *[ell([s * .42, .06, .3], (.17, .08, .2), "#8A5230", FELT, .02) for s in (-1, 1)]]
+    b += [ell([x, .62 + .05 * ((i * 7) % 3), z], (.13, .05, .13), k, GLOSS, .003, rot(20 * ((i % 3) - 1), 0, 15 * ((i % 2) * 2 - 1))) for i, (x, z, k) in enumerate(((-.45, -.1, SUN), (-.2, .1, CORAL), (.08, -.12, TEAL), (.33, .08, SUN), (.52, -.14, "#B682C9"), (-.05, .2, SUN), (.2, -.25, CORAL)))]
+    def lidc(p): return np.where((np.abs(np.abs(p[:, 0:1]) - .55) < .1), rgb(G), w(p))
+    lid = [cap([-.68, .82, -.02], [.68, .82, -.02], .46, .46, lidc, WOOD), box([0, .42, -.02], (1.2, .37, .8), "#4A1F2B", FELT, .004, None, .01, cut=True), box([0, .84, -.02], (.8, .06, .5), G, METAL, .01, None, .02),
+           *[cap([x, .82, .44], [x, .64 + .03 * (i % 2), .46], .06, .012, "#FFF6E2", GLOSS, .006) for i, x in enumerate(np.linspace(-.55, .55, 8))],
+           *[y for s in (-1, 1) for y in (ell([s * .27, 1.12, .33], (.17, .18, .12), "#FFF9EA", FELT, .01), ell([s * .24, 1.11, .44], (.08, .1, .04), INK, GLOSS, .003), ell([s * .24 + .03, 1.15, .475], .025, WHITE, GLOSS, .001), cap([s * .1, 1.24, .42], [s * .42, 1.37, .34], .05, .04, "#6E3F22", FELT, .01))]]
+    tongue = [*path([[0, .7, .1], [0, .84, .5], [.03, .68, .8], [.05, .42, .92]], .19, .15, "#EF6A7D", FELT, .02, 14), cap([0, .86, .42], [.03, .72, .84], .02, .02, "#C9485E", FELT, .005)]
+    lock = [ell([0, .6, .55], (.14, .16, .05), G, METAL, .01), ell([0, .62, .6], .035, INK, GLOSS, .003), cap([0, .6, .6], [0, .53, .595], .02, .028, INK, GLOSS, .003)]
+    return [Part("body", [0, .02, 0], b + lock, .027, ao=.07), Part("lid", [0, .78, -.46], lid, .027, "body", ao=.05), Part("tongue", [0, .7, .1], tongue, .024, "body")]
+
+
+@model
+def star():
+    return [Part("star", [0, .42, 0], [*star5([0, .42, 0], .34, .135, "#FFD75A", KNIT, k=.07), *[ell([s * .085, .46, .125], (.03, .042, .02), INK, GLOSS, .002) for s in (-1, 1)], *[ell([s * .085 + .01, .475, .143], .01, WHITE, GLOSS, .001) for s in (-1, 1)], *smile(.375, .135, .035), *[ell([s * .15, .4, .105], (.035, .022, .02), "#F08A6B", FELT, .003) for s in (-1, 1)]], .021, ao=.03)]
+
+
+@model
+def picnic():
+    def wv(p):
+        a = np.arctan2(p[:, 0], p[:, 2]); return rgb("#D9A765") * (.8 + .2 * np.sign(np.sin(a * 16) * np.sin(p[:, 1] * 40)))[:, None]
+    gg = lambda p: np.where((np.mod(p[:, 0:1] * 4.5, 1) < .5) ^ (np.mod(p[:, 2:3] * 4.5, 1) < .5), rgb("#E8604F"), rgb("#FFF4E2"))
+    s = [cyl([0, .3, 0], .62, .56, wv, WOOD, .01, None, .06, .76), tor([0, .6, 0], .75, .06, "#B5793A", WOOD, .01), cyl([0, .56, 0], .66, .24, "#FFF4E2", FELT, .004, cut=True),
+         *[ell([.76 * np.sin(a), .5, .76 * np.cos(a)], (.2, .19, .09), gg, FELT, .05, rot(0, np.degrees(a), 0)) for a in np.linspace(0, TAU, 10)[:-1]]]
+    return [Part("prop", [0, 0, 0], s, .032, ao=.08)]
+
+
+@model
+def skein():
+    def yarnc(c): return lambda p: rgb(c) * (.86 + .16 * np.sin(p[:, 0:1] * 30 + p[:, 1:2] * 44))
+    return one([ell([0, .42, 0], (.46, .43, .46), yarnc("#EF7A62"), KNIT), ell([.56, .27, .16], (.29, .27, .29), yarnc("#4FB0A6"), KNIT, .01), ell([-.46, .23, .3], (.25, .23, .25), yarnc("#F3C667"), KNIT, .01), ell([.1, .98, -.02], (.3, .28, .3), yarnc("#B682C9"), KNIT, .02),
+                *path([[-.4, .12, .5], [-.1, .05, .7], [.3, .05, .6], [.6, .05, .75]], .035, .03, "#F3C667", KNIT, .01, 12)])
+
+
+@model
+def stack():
+    b = []
+    y = .07
+    for i, (r, k) in enumerate(((.42, SUN), (.36, CORAL), (.39, TEAL), (.3, "#F6EFE0"), (.33, "#B682C9"), (.24, SUN))):
+        x, z = .07 * np.sin(i * 2.4), .06 * np.cos(i * 1.7)
+        b += [cyl([x, y, z], r, .12, k, GLOSS, .004, rd=.04), tor([x, y + .05, z], r * .8, .03, k, GLOSS, .01)]
+        y += .135
+    b += [cyl([.02 + sx * .07, y - .06, .02 + sz * .07], .028, .1, INK, GLOSS, .002) for sx in (-1, 1) for sz in (-1, 1)]
+    return one(b + [cyl([.55, .08, .2], .24, .1, "#EF8A78", GLOSS, .004, rot(14, 0, 10), .04), cyl([-.5, .07, .28], .2, .1, "#F6EFE0", GLOSS, .004, rot(-10, 0, 8), .04)], .028)
+
+
 # --- props ------------------------------------------------------------------------------------------
 
 def one(sh, h=.034, ao=.09): return [Part("prop", [0, 0, 0], sh, h, ao=ao)]

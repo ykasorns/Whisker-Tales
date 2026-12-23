@@ -1,7 +1,7 @@
 # Google Play listing
 
 Images: `icon_512.png`, `feature_1024x500.png`, `th/phone_1..8.png`, `en/phone_1..8.png` (1080×2160).
-All of them are rendered from the game itself. Remake: tours in PROGRESS.md, then `tools/store_art.py`.
+All of them are rendered from the game itself. Remake: `bash tools/store.sh`, then `tools/store_art.py`.
 
 ## ไทย (th)
 **ชื่อ** (≤30): Whisker Tales: แมวไหมพรม
@@ -13,7 +13,10 @@ All of them are rendered from the game itself. Remake: tours in PROGRESS.md, the
 ลากนิ้วเพื่อเดิน โมจิจะปาก้อนไหมเอง ก้อนไหมเด้งจากตัวหนึ่งไปอีกตัว ทิ้งเส้นด้ายไว้ระหว่างทาง พอกลับถึงมือ ด้ายจะตึงแล้วดึงทุกตัวเข้าหากัน ยิ่งร้อยได้เยอะ ยิ่งแรง
 
 • เล่นด้วยนิ้วเดียว รอบละไม่กี่นาที
-• 3 บท 3 บอส: ทุ่งสักหลาด ห้องใต้หลังคายามดึก และเหมันต์ไหมพรม
+• 10 บท 10 บอส ตั้งแต่ทุ่งสักหลาด หาดกระดุม ไปจนถึงหมู่ดาวไหมพรม
+• ช่วยเพื่อนสัตว์ 10 ตัวกลับบ้าน แล้วพาไปลุยด้วยกัน
+• ดันเจี้ยนรายวัน 4 แบบ เล่นไม่ซ้ำกัน เก็บของมาอัปเกรด
+• เย็บผ้าควิลต์เลือกแนวการเล่นของโมจิเอง
 • เลือกผ้าปะหลังจบแต่ละหน้า ผสมพลังไม่ซ้ำกันทุกรอบ
 • ถักหมวก ผ้าพันคอ ถุงมือ และเครื่องราง แล้วใส่ให้โมจิเห็นกันจริง ๆ
 • นิทานไม่รู้จบ สำหรับคนที่อยากไปให้ไกลที่สุด
@@ -31,7 +34,10 @@ Mochi, a knitted cat, jumps into a torn storybook to sew it back together.
 Drag to move. Mochi throws the yarn by itself. The ball bounces from enemy to enemy and leaves its thread behind, and when it comes home the thread snaps tight and yanks them all together. The more you link, the harder it hits.
 
 • One thumb, a few minutes per run
-• 3 chapters, 3 bosses: Felt Meadow, Midnight Attic and Wool Winter
+• 10 chapters, 10 bosses, from Felt Meadow and Button Beach to the Knitted Stars
+• Bring 10 animal friends home and take them along
+• 4 daily dungeons, each played its own way, for the things you need to grow
+• Sew a quilt that decides how your Mochi fights
 • Pick a patch after every page and mix a new build each run
 • Knit hats, scarves, mittens and charms, and see Mochi wear them
 • Endless Tale for those who want to go as far as they can

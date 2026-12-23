@@ -30,6 +30,11 @@ var say := Label.new()
 var heart: TextureRect
 var pause_btn: Btn
 var danger: ColorRect
+var score := 0
+var score_shown := 0.0
+var stars := 0
+var star_pop := 0.0
+var last_second := 99
 
 
 func _ready() -> void:
@@ -80,6 +85,16 @@ func _place() -> void:
 	say.pivot_offset = say.size / 2.0
 
 
+## The resource at stake in a daily dungeon, or yarn on an ordinary page.
+func set_goods() -> void:
+	var gives: String = Balance.TRIALS[plan.trial].gives if plan and plan.trial != "" else "yarn"
+	yarn_icon.texture = Kit.icon({"yarn": "yarn", "buttons": "button", "xp": "star", "treats": "cookie"}[gives])
+	score = 0
+	score_shown = 0.0
+	stars = 0
+	last_second = 99
+
+
 func set_auto(on: bool) -> void:
 	auto_btn.paint(Kit.TEAL if on else Kit.LINEN)
 	auto_btn.label.add_theme_color_override("font_color", Color("#FFF8E8") if on else Kit.SOFT)
@@ -122,6 +137,19 @@ func tick(dt: float) -> void:
 			boss_hp = clampf(b.hp / b.hp_max, 0.0, 1.0)
 		elif boss_in > 0.0:
 			boss_hp = 0.0
+	if f and f.rule != "":
+		score = f.basket if f.rule == "guard" else f.score
+		score_shown = lerpf(score_shown, score, 1.0 - exp(-10.0 * dt))
+		var now := Balance.trial_stars(plan.trial, score)
+		if now > stars and f.rule != "guard":
+			Sound.play("reveal%d" % (now + 1))
+			star_pop = 1.0
+		stars = now
+		star_pop = maxf(0.0, star_pop - dt * 2.5)
+		if ceili(f.clock) < last_second:
+			last_second = ceili(f.clock)
+			if last_second <= 5 and last_second > 0:
+				Sound.play("tap", 1.3)
 	warn = maxf(0.0, warn - dt * 2.2)
 	stick_on = move_toward(stick_on, 1.0 if holding else 0.0, dt * 9.0)
 	hint_in = move_toward(hint_in, 1.0 if hint != "" else 0.0, dt * 4.0)
@@ -165,8 +193,11 @@ func _draw() -> void:
 	var w := minf(size.x, 1200.0)
 	var x := (size.x - w) / 2.0
 	_bar(Vector2(x + 112, top + 54), 380, 36, hp, hp_slow, Kit.CORAL if hp > 0.3 or int(time * 5.0) % 2 == 0 else Color("#FF9A86"))
+	var f := arena.fight
+	if plan and plan.trial != "":
+		_trial(f, x)
 	# one stitch for every page of the book
-	if plan:
+	elif plan:
 		for i in Balance.PAGES:
 			var a := Vector2(x + 124 + i * 47, top + 122)
 			var now := i == plan.in_book()
@@ -174,7 +205,7 @@ func _draw() -> void:
 			var k := 5.0 if not now else 5.0 + 2.0 * sin(time * 5.0)
 			draw_line(a, a + Vector2(28, 0), Kit.INK, 17.0 + (k - 5.0) * 2.0, true)
 			draw_line(a, a + Vector2(28, 0), c, 9.0 + (k - 5.0) * 2.0, true)
-	if boss_in > 0.0:
+	if boss_in > 0.0 and plan and plan.trial == "":
 		var bw := minf(760.0, w - 160.0)
 		var y := lerpf(top + 60, top + 236, ease(boss_in, 0.3))
 		draw_set_transform(Vector2.ZERO)
@@ -196,12 +227,38 @@ func _draw() -> void:
 		for i in 4:
 			draw_circle(thumb + stick * 92.0 + Vector2.from_angle(i * PI / 2 + PI / 4) * 14.0, 6.0, Color(Kit.INK, stick_on))
 	# pounce coming back: a small arc under Mochi
-	var f := arena.fight
 	if f and f.pounce_cd > 0.0 and arena.hero and not arena.outro:
 		var p := arena.cam.unproject_position(arena.p3(f.hero_pos))
 		var k := 1.0 - f.pounce_cd / Balance.HERO.pounce_cd
 		draw_arc(p, 62.0, PI * 0.15, PI * 0.85, 20, Color(Kit.INK, 0.5), 15.0, true)
 		draw_arc(p, 62.0, PI * 0.85, PI * (0.85 - 0.7 * k), 20, Color("#FFF1CE"), 8.0, true)
+
+
+## A thread that burns down with the clock, and the way to three stars.
+func _trial(f: Fight, x: float) -> void:
+	if f == null:
+		return
+	var k := clampf(f.clock / f.limit, 0.0, 1.0)
+	var a := Vector2(x + 118, top + 124)
+	var b := a + Vector2(330 * k, 0)
+	draw_line(a, a + Vector2(330, 0), Color(Kit.INK, 0.45), 15.0, true)
+	draw_line(a, b, Kit.INK, 19.0, true)
+	draw_line(a, b, Kit.TEAL if f.clock > 10.0 else Kit.CORAL, 10.0, true)
+	draw_circle(b, 13.0 + 3.0 * sin(time * 17.0), Color("#FFE27A"), true, -1.0, true)
+	draw_circle(b, 7.0, Color("#FFF8E8"), true, -1.0, true)
+	var fnt := Kit.font()
+	var sec := str(ceili(f.clock))
+	draw_string_outline(fnt, a + Vector2(350, 17), sec, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, 14, Kit.INK)
+	draw_string(fnt, a + Vector2(350, 17), sec, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#FFF8E8") if f.clock > 10.0 or int(time * 4.0) % 2 == 0 else Color("#FFB09E"))
+	var goals: Array = Balance.TRIALS[plan.trial].goals
+	var full: float = Balance.PICNIC if f.rule == "guard" else goals[2]
+	var w := 700.0
+	var at := Vector2(size.x / 2.0 - w / 2.0, top + 208)
+	_bar(at, w, 30, clampf(score_shown / full, 0.0, 1.0), 0.0, Kit.SUN)
+	for i in 3:
+		var on: bool = score >= goals[i]
+		var r := 27.0 + (12.0 * star_pop if i == stars - 1 else 0.0)
+		Kit.star(self, at + Vector2(w * goals[i] / full, 15), r, Color("#FFD75A") if on else Color("#E9DCC3"))
 
 
 func _ring(c: Vector2, r: float, a: float) -> void:

@@ -67,6 +67,23 @@ static func pic(tex: Texture2D, size := 120.0) -> TextureRect:
 	return t
 
 
+## A soft five-pointed star, drawn on any canvas item.
+static func star(on: CanvasItem, at: Vector2, r: float, col: Color, edge := INK) -> void:
+	var p := PackedVector2Array()
+	for i in 10:
+		p.append(at + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * r * (1.0 if i % 2 == 0 else 0.52))
+	if edge.a > 0.0:
+		var q := p.duplicate()
+		q.append(p[0])
+		q.append(p[1])
+		on.draw_polyline(q, edge, r * 0.42, true)
+	on.draw_colored_polygon(p, col)
+	var c := p.duplicate()
+	c.append(p[0])
+	c.append(p[1])
+	on.draw_polyline(c, col, r * 0.16, true)
+
+
 static func gap(h := 20.0) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(h, h)

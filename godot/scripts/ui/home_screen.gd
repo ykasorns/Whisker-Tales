@@ -61,6 +61,15 @@ func build() -> void:
 	play.pressed.connect(func() -> void:
 		if not main.turning and Save.is_open(main.chapter):
 			main.turn(func() -> void: main.begin(main.chapter)))
+	var top_row: Control = play
+	if Save.trials_open():
+		play.custom_minimum_size.x = 700
+		play.size_flags_horizontal = SIZE_EXPAND_FILL
+		var daily := Btn.make(T.t("daily"), "mimic", Kit.SUN, Vector2(236, 176), 34, true)
+		daily.pressed.connect(func() -> void: main.open(_with(DungeonScreen.new())))
+		if _news("daily"):
+			_dot(daily)
+		top_row = Kit.row([play, daily], 24)
 	var row := []
 	for d: Array in [["grow", "paw", GrowScreen], ["friends", Save.data.with[0] if not Save.data.with.is_empty() else "chick", FriendsScreen], ["wardrobe", "hat_beanie", WardrobeScreen]]:
 		var b := Btn.make(T.t(d[0]), d[1], Kit.LINEN, Vector2(300, 190), 42, true)
@@ -69,7 +78,7 @@ func build() -> void:
 		if _news(d[0]):
 			_dot(b)
 		row.append(b)
-	foot = Kit.col([card, play, Kit.row(row, 24)], 26)
+	foot = Kit.col([card, top_row, Kit.row(row, 24)], 26)
 	add_child(foot)
 
 	away = Save.away_yarn(int(Time.get_unix_time_from_system()))
@@ -81,7 +90,7 @@ func build() -> void:
 	resized.connect(_place)
 	_show()
 	_place()
-	deal([title, card, play] + row + ([away_btn] if away > 0 else []), 0.05)
+	deal([title, card, top_row] + row + ([away_btn] if away > 0 else []), 0.05)
 
 
 func _with(s: Screen) -> Screen:
@@ -94,9 +103,14 @@ func _news(id: String) -> bool:
 	match id:
 		"wardrobe":
 			return Save.data.yarn >= Balance.knit_cost(Save.data.knits)
+		"daily":
+			for d: String in Balance.TRIALS:
+				if Save.trial_left(d, Save.today()) > 0:
+					return true
+			return false
 		"friends":
 			for f: String in Save.data.friends:
-				if Save.friend(f) < Balance.PET_MAX and Save.data.yarn >= Balance.feed_cost(Save.friend(f)):
+				if Save.friend(f) < Balance.PET_MAX and Save.data.treats >= Balance.feed_cost(Save.friend(f)):
 					return true
 			return Save.data.with.size() < mini(Save.room(), Save.data.friends.size())
 		"grow":

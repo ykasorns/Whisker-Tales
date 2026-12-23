@@ -215,6 +215,14 @@ func _extra(moving: float, s: float) -> void:
 			parts["jack"].scale = Vector3(minf(1.0, 0.3 + spin), maxf(0.02, spin * (1.0 + sin(time * 9.0) * 0.06)), minf(1.0, 0.3 + spin))
 			parts["jack"].visible = spin > 0.06
 			turn_part("lid", Vector3(-spin * 1.9, 0, 0))
+		"ant":
+			parts["load"].visible = act == "carry"
+		"mimic":
+			var wide := 1.0 if act == "open" else (0.18 if act in ["leap", "rest"] else 0.0)
+			spin = lerpf(spin, wide, 1.0 - exp(-13.0 * dt))
+			turn_part("lid", Vector3(-spin * 1.05 - (absf(sin(time * 9.0)) * 0.1 if act == "open" else 0.0), 0, 0))
+			parts["tongue"].visible = spin > 0.3
+			turn_part("tongue", Vector3(sin(time * 5.0) * 0.12, sin(time * 3.7) * 0.22, 0))
 		"ufo":
 			turn_part("body", Vector3(0, sin(time * 1.4) * 0.35, sin(time * 2.0) * 0.12))
 		"cobra":

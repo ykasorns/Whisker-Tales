@@ -26,6 +26,9 @@ static func act(g: Fight, f: Fight.Foe, to: Vector2, dt: float) -> Vector2:
 		"blink": return _blink(g, f, to, d)
 		"ufo": return _ufo(g, f, to, dt, d)
 		"boss": return _boss(g, f, to, dt)
+		"flee": return Trials.flee(g, f, to, d)
+		"thief": return Trials.thief(g, f, to)
+		"mimic": return Trials.mimic(g, f, to, d)
 	return Vector2.ZERO
 
 

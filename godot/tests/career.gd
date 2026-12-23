@@ -1,5 +1,5 @@
 extends Node
-# A whole playthrough on the real economy: -- --test --save=career --fresh [react=12] [seed=1] [only=N]
+# A whole playthrough on the real economy: -- --test --save=career --fresh [react=12] [seed=1] [only=N] [days=1: also plays the daily dungeons, a day for every four runs] [keep=1: writes the strength after each chapter for tests/trial.gd]
 # Plays the newest chapter until it is won, spending everything between runs like a sensible player.
 func _arg(k: String, d: int) -> int:
 	for a in OS.get_cmdline_user_args():
@@ -9,7 +9,7 @@ func _ready() -> void:
 	var react := _arg("react", 12); var sd := _arg("seed", 1); var rng := RandomNumberGenerator.new(); rng.seed = sd
 	var total := 0.0; var all := 0
 	for c in _arg("only", 10):
-		var tries := 0; var secs := 0.0; var died := {}; var t_page := 0.0; var pages := 0; var t_boss := 0.0; var left := 0.0
+		var tries := 0; var secs := 0.0; var died := {}; var t_page := 0.0; var pages := 0; var t_boss := 0.0; var left := 0.0; var full := 0
 		while int(Save.data.won[c]) == 0 and tries < 40:
 			tries += 1; all += 1
 			var p := RunPlan.new(); p.worlds = int(Save.data.open); p.start(c, Save.stats(), false, sd * 1000 + all)
@@ -34,13 +34,33 @@ func _ready() -> void:
 						for id in p.perk_choices(1): p.take(id)
 				for id in p.perk_choices(1): p.take(id)
 				p.page += 1
+			full = maxi(full, p.yarn) if won else full
 			Save.finish(p, won); _spend(rng)
+			if _arg("days", 0) and Save.trials_open() and all % 4 == 0: _day(all, react); _spend(rng)
 		total += secs
 		var s: Dictionary = Save.stats()
-		print("ch%02d tries %2d  %4.0f min  page %3.0fs boss %3.0fs left %2.0f%%  lv %2d hp %3.0f dmg %4.1f snap %4.1f crit %.2f friends %s died %s" % [c + 1, tries, secs / 60.0, t_page / maxi(1, pages), t_boss, left * 100, Save.data.lv, s.hp, s.damage, s.snap, s.crit, s.friends.map(func(d: Dictionary) -> String: return "%s%d" % [d.id, d.lv]), died])
+		print("ch%02d tries %2d  %4.0f min  yarn %4d page %3.0fs boss %3.0fs left %2.0f%%  lv %2d hp %3.0f dmg %4.1f snap %4.1f crit %.2f friends %s died %s" % [c + 1, tries, secs / 60.0, full, t_page / maxi(1, pages), t_boss, left * 100, Save.data.lv, s.hp, s.damage, s.snap, s.crit, s.friends.map(func(d: Dictionary) -> String: return "%s%d" % [d.id, d.lv]), died])
 		if int(Save.data.won[c]) == 0: print("GAVE UP"); break
+		if _arg("keep", 0):
+			var kf := FileAccess.open("user://stats_%d_%d.txt" % [sd, c + 1], FileAccess.WRITE); kf.store_string(var_to_str(s)); kf.close()
 	print("total %.1f h, %d runs, yarn %d buttons %d" % [total / 3600.0, all, Save.data.yarn, Save.data.buttons])
 	get_tree().quit()
+func _trial(id: String, tier: int, sd: int, react: int) -> Fight:
+	var p := RunPlan.new(); p.start_trial(id, tier, Save.stats(), sd, sd * 77 + 1)
+	var f := p.make_fight(); var n := 0
+	while not f.over and f.time < 120.0:
+		if n % react == 0:
+			for k in 4: f.autopilot(0.6)
+		n += 1; f.step(1.0 / 60.0)
+	if not f.over: print("STUCK ", id)
+	return f
+func _day(day: int, react: int) -> void:
+	for id: String in Balance.TRIALS:
+		for i in Balance.TRIAL_RUNS:
+			var t := Save.trial_top(id)
+			if t > 1 and Save.trial_best(id, t) == 0 and i > 0: t -= 1
+			if not Save.trial_sweep(id, t, day).is_empty(): continue
+			if Save.trial_enter(id, t, day): Save.trial_finish(id, t, Trials.result(_trial(id, t, day * 10 + i, react)))
 func _spend(rng: RandomNumberGenerator) -> void:
 	while Save.stitches() > 0:
 		var pick := Balance.SKILLS.keys().filter(func(id: String) -> bool: return Save.can_learn(id))

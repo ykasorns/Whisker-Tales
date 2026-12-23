@@ -16,6 +16,8 @@ var tutorial := false
 var worlds := 3  # chapters the Endless Tale walks through
 var revived := false
 var xp := 0
+var trial := ""  # a daily dungeon instead of a chapter
+var tier := 1
 var rng := RandomNumberGenerator.new()
 
 
@@ -25,6 +27,20 @@ func start(chapter_: int, stats_: Dictionary, endless_ := false, seed_ := 0) -> 
 	stats = stats_
 	hp = stats.hp
 	rng.seed = seed_ if seed_ != 0 else randi()
+
+
+## One round in a daily dungeon, with the patches it lends today.
+func start_trial(id: String, tier_: int, stats_: Dictionary, day: int, seed_ := 0) -> void:
+	trial = id
+	tier = tier_
+	start(tier - 1, stats_, false, seed_)
+	perks = Balance.trial_perks(id, day)
+	hp = hp_max()
+
+
+## Name of the set the page is built on.
+func set_name() -> String:
+	return trial if trial != "" else Balance.CHAPTERS[world()].id
 
 
 func world() -> int:
@@ -40,15 +56,15 @@ func in_book() -> int:
 
 
 func is_boss() -> bool:
-	return in_book() == Balance.PAGES - 1
+	return trial == "" and in_book() == Balance.PAGES - 1
 
 
 func is_treasure() -> bool:
-	return in_book() == 3
+	return trial == "" and in_book() == 3
 
 
 func last_page() -> bool:
-	return not endless and page == Balance.PAGES - 1
+	return trial != "" or not endless and page == Balance.PAGES - 1
 
 
 ## How strong a chapter is. The Endless Tale starts a little behind the newest
@@ -97,6 +113,12 @@ func waves() -> Array:
 
 func make_fight() -> Fight:
 	var f := Fight.new()
+	if trial != "":  # no pile of patches here, so levels climb slower than chapters do
+		var d: Dictionary = Balance.TRIALS[trial]
+		var k := pow(Balance.TRIAL_STEP, tier - 1)
+		f.setup(stats, perks, hp, [], d.hp * k, d.dmg * k, rng.randi())
+		Trials.begin(f, trial, tier)
+		return f
 	f.setup(stats, perks, hp, waves(), level(), hurt_scale(), rng.randi())
 	f.revived = revived
 	return f
@@ -106,7 +128,7 @@ func make_fight() -> Fight:
 func after(f: Fight) -> void:
 	hp = f.hp
 	revived = f.revived
-	if hp > 0.0:
+	if hp > 0.0 and trial == "":
 		xp += Balance.page_xp(world(), is_boss())
 
 

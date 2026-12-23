@@ -29,6 +29,7 @@ static func _zeros() -> Array:
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "yarn": 0, "buttons": 0, "gear": {}, "worn": {}, "sewing": {}, "knits": 0, "open": 1, "best": _zeros(), "won": _zeros(),
 		"lv": 1, "xp": 0, "quilt": {}, "friends": {}, "with": [],
+		"treats": 0, "daily": {}, "trials": {}, "pend": {},
 		"endless": 0, "runs": 0, "carry": 0, "seen": {}, "last": 0, "music": 0.7, "sfx": 0.9, "buzz": true, "calm": false, "lang": "", "auto": false}
 
 
@@ -49,6 +50,11 @@ func read() -> void:
 					data[k] = int(d[k]) if data[k] is int else d[k]
 			_upgrade(int(d.get("v", 1)) if d.get("v", 1) is float else 1)
 			break
+	if not data.pend.is_empty():  # closed in the middle of a dungeon: pay what was won
+		var p: Dictionary = data.pend
+		data.pend = {}
+		_pay(p.id, p.tier, p.score)
+		write()
 	if int(data.carry) > 0:  # the phone closed the game in the middle of a run
 		if int(data.runs) == 0:
 			data.carry = maxi(int(data.carry), Balance.knit_cost(0))
@@ -76,6 +82,7 @@ func _upgrade(was: int) -> void:
 				m[id] = int(m[id])
 			else:
 				m.erase(id)
+	_mend_trials()
 	for id: String in data.friends.keys():
 		if not Balance.PETS.has(id):
 			data.friends.erase(id)
@@ -316,9 +323,9 @@ func walk_with(id: String) -> void:
 
 func feed(id: String) -> bool:
 	var lv := friend(id)
-	if lv == 0 or lv >= Balance.PET_MAX or int(data.yarn) < Balance.feed_cost(lv):
+	if lv == 0 or lv >= Balance.PET_MAX or int(data.treats) < Balance.feed_cost(lv):
 		return false
-	data.yarn = int(data.yarn) - Balance.feed_cost(lv)
+	data.treats = int(data.treats) - Balance.feed_cost(lv)
 	data.friends[id] = lv + 1
 	write()
 	return true
@@ -336,7 +343,7 @@ func is_open(c: int) -> bool:
 func finish(plan: RunPlan, won: bool) -> Dictionary:
 	if int(data.runs) == 0:  # the first run always pays for the first hat
 		plan.yarn = maxi(plan.yarn, Balance.knit_cost(0))
-	var out := {"won": won, "yarn": plan.yarn, "buttons": 0, "opened": "", "endless": false, "record": false, "friend": "", "xp": plan.xp, "lv": int(data.lv), "had": int(data.xp), "ups": 0}
+	var out := {"won": won, "yarn": plan.yarn, "buttons": 0, "opened": "", "endless": false, "record": false, "friend": "", "treats": 0, "xp": plan.xp, "lv": int(data.lv), "had": int(data.xp), "ups": 0}
 	data.runs = int(data.runs) + 1
 	data.yarn = int(data.yarn) + plan.yarn
 	data.carry = 0
@@ -352,6 +359,7 @@ func finish(plan: RunPlan, won: bool) -> Dictionary:
 		if won:
 			var first: bool = int(data.won[c]) == 0
 			out.buttons = 2 + c + (3 if first else 0)
+			out.treats = Balance.boss_treats(c)
 			data.won[c] = int(data.won[c]) + 1
 			if meet(Balance.CHAPTERS[c].friend):
 				out.friend = Balance.CHAPTERS[c].friend
@@ -360,9 +368,118 @@ func finish(plan: RunPlan, won: bool) -> Dictionary:
 				out.opened = Balance.CHAPTERS[c + 1].id
 			out.endless = first and c == Balance.ENDLESS_AFTER - 1
 	data.buttons = int(data.buttons) + out.buttons
+	data.treats = int(data.treats) + out.treats
 	out.ups = gain(plan.xp)
 	write()
 	return out
+
+
+# --- the daily dungeons ---------------------------------------------------------------
+
+static func today() -> int:  # days since 1970 on the player's own clock
+	var now: float = Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60.0
+	return int(now / 86400.0)
+
+
+static func until_tomorrow() -> int:  # seconds
+	var now: float = Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60.0
+	return 86400 - int(now) % 86400
+
+
+func trials_open() -> bool:
+	return int(data.won[Balance.TRIAL_AFTER - 1]) > 0
+
+
+## A new day gives new runs. One day back is only a trip to another time zone;
+## further back means the clock was wrong before, and nobody gets locked out.
+func trial_left(id: String, day: int) -> int:
+	var was := int(data.daily.get("day", -9))
+	if day > was or day < was - 1:
+		return Balance.TRIAL_RUNS
+	return maxi(0, Balance.TRIAL_RUNS - int(data.daily.get(id, 0)))
+
+
+func _use(id: String, day: int) -> void:
+	var was := int(data.daily.get("day", -9))
+	if day > was or day < was - 1:
+		data.daily = {"day": day}
+	data.daily[id] = int(data.daily.get(id, 0)) + 1
+
+
+func trial_best(id: String, tier: int) -> int:  # stars
+	var a: Array = data.trials.get(id, [])
+	return int(a[tier - 1]) if tier <= a.size() else 0
+
+
+## Two stars open the next level.
+func trial_top(id: String) -> int:
+	var n := 1
+	while n < Balance.TRIAL_TIERS and trial_best(id, n) >= 2:
+		n += 1
+	return n
+
+
+## A run is spent at the door. If the game is closed inside, `pend` pays out later.
+func trial_enter(id: String, tier: int, day: int) -> bool:
+	if not trials_open() or trial_left(id, day) < 1 or tier > trial_top(id):
+		return false
+	_use(id, day)
+	data.pend = {"id": id, "tier": tier, "score": 0}
+	write()
+	return true
+
+
+func trial_finish(id: String, tier: int, score: int) -> Dictionary:
+	data.pend = {}
+	var out := _pay(id, tier, score)
+	write()
+	return out
+
+
+## Three stars once: the same pay again without going in.
+func trial_sweep(id: String, tier: int, day: int) -> Dictionary:
+	if trial_left(id, day) < 1 or trial_best(id, tier) < 3:
+		return {}
+	_use(id, day)
+	var out := _pay(id, tier, Balance.TRIALS[id].goals[2])
+	write()
+	return out
+
+
+func _pay(id: String, tier: int, score: int) -> Dictionary:
+	var gives: String = Balance.TRIALS[id].gives
+	var out := {"id": id, "tier": tier, "score": score, "stars": Balance.trial_stars(id, score), "gives": gives, "pay": Balance.trial_pay(id, tier, score),
+		"opened": false, "best": trial_best(id, tier), "lv": int(data.lv), "had": int(data.xp), "ups": 0}
+	var top := trial_top(id)
+	var a: Array = data.trials.get(id, [])
+	while a.size() < tier:
+		a.append(0)
+	a[tier - 1] = maxi(int(a[tier - 1]), out.stars)
+	data.trials[id] = a
+	out.opened = trial_top(id) > top
+	if gives == "xp":
+		out.ups = gain(out.pay)
+	else:
+		data[gives] = int(data[gives]) + out.pay
+	return out
+
+
+func _mend_trials() -> void:
+	for id: String in data.trials.keys():
+		if not Balance.TRIALS.has(id) or not data.trials[id] is Array:
+			data.trials.erase(id)
+			continue
+		data.trials[id] = data.trials[id].slice(0, Balance.TRIAL_TIERS).map(func(v: Variant) -> int: return clampi(int(v), 0, 3) if v is float or v is int else 0)
+	for k: String in data.daily.keys():
+		if data.daily[k] is float or data.daily[k] is int:
+			data.daily[k] = int(data.daily[k])
+		else:
+			data.daily.erase(k)
+	var p: Dictionary = data.pend
+	if not (Balance.TRIALS.has(p.get("id", 0)) and p.get("tier") is float and p.get("score") is float):
+		data.pend = {}
+	else:
+		data.pend = {"id": p.id, "tier": clampi(int(p.tier), 1, Balance.TRIAL_TIERS), "score": maxi(0, int(p.score))}
 
 
 # --- away -----------------------------------------------------------------------

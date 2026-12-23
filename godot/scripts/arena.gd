@@ -3,6 +3,15 @@ extends Node3D
 ## Shows a Fight: the page, the puppets, the yarn and everything that flies.
 
 const CLOTH := {
+	# the daily dungeons
+	"cave": {"a": "#6A4A6E", "b": "#7B587C", "c": "#4B6E78", "thread": "#FBD9A8", "paper": "#8C5A6A", "table": "#3A2230", "sky": "#5B2F3C", "sun": "#FFD9A8", "amb": "#C79AC0", "sun_e": 0.6, "amb_e": 0.42,
+		"props": ["skein", "reel", "skein", "lantern", "skein", "reel"], "bits": [], "cover": "#E3A24A"},
+	"vault": {"a": "#7A5A3C", "b": "#8C6A48", "c": "#C2963F", "thread": "#FFE6A0", "paper": "#A98A63", "table": "#2C2320", "sky": "#4A372B", "sun": "#FFDCA0", "amb": "#A9A0CC", "sun_e": 0.6, "amb_e": 0.44,
+		"props": ["stack", "pot", "stack", "lantern", "stack", "pot"], "bits": [], "cover": "#3E6F6A"},
+	"meteor": {"a": "#2F5D73", "b": "#3B6F82", "c": "#5A4F93", "thread": "#FFE9A6", "paper": "#4F7487", "table": "#1D2438", "sky": "#274459", "sun": "#E8ECFF", "amb": "#8FB2E6", "sun_e": 0.56, "amb_e": 0.5,
+		"props": ["crystal", "starlet", "pine", "crystal", "starlet", "rock"], "bits": [], "cover": "#E9B84E"},
+	"picnic": {"a": "#86AFC4", "b": "#EFE6D3", "c": "#A9C7D2", "thread": "#FFF9EC", "paper": "#9DBB6C", "table": "#5E7F42", "sky": "#CFE6B8", "sun": "#FFF1D2", "amb": "#CBDDF2", "sun_e": 0.52, "amb_e": 0.32,
+		"props": ["tree", "bush", "flower", "mushroom", "bush", "flower"], "bits": [], "cover": "#7A5236"},
 	"meadow": {"a": "#86AE58", "b": "#9ABB68", "c": "#729F58", "thread": "#F7F2D6", "paper": "#EFDDBB", "table": "#6B4636", "sky": "#F2D9A8", "sun": "#FFF0D2", "amb": "#C6D3EE", "sun_e": 0.66, "amb_e": 0.34,
 		"props": ["tree", "bush", "mushroom", "flower", "tree", "bush", "reel"], "bits": ["flower"]},
 	"attic": {"a": "#4C5490", "b": "#5D62A6", "c": "#414A80", "thread": "#F2D891", "paper": "#C9BFD6", "table": "#2B2440", "sky": "#3A3159", "sun": "#FFD9A0", "amb": "#8E8FD6", "sun_e": 0.62, "amb_e": 0.46,
@@ -17,7 +26,7 @@ const CLOTH := {
 		"props": ["deadtree", "lamp", "grave", "deadtree", "lamp", "grave"], "bits": [], "cover": "#D9702E"},
 	"toybox": {"a": "#D9695B", "b": "#EDBE55", "c": "#5B9FC4", "thread": "#FFF6E0", "paper": "#F3E6CC", "table": "#9A6A42", "sky": "#F4DDB0", "sun": "#FFF0D2", "amb": "#C3CFEE", "sun_e": 0.54, "amb_e": 0.34,
 		"props": ["crayon", "blocks", "drum", "crayon", "blocks", "reel"], "bits": [], "cover": "#4C6FAF"},
-	"desert": {"a": "#DB9A5C", "b": "#E8B274", "c": "#C67E4E", "thread": "#FFF0C8", "paper": "#F6E3C0", "table": "#7A3E2E", "sky": "#F9CB95", "sun": "#FFE6BA", "amb": "#D9B6D6", "sun_e": 0.6, "amb_e": 0.34,
+	"desert": {"a": "#D9BE8E", "b": "#E4CDA0", "c": "#5FA79C", "thread": "#FFF0C8", "paper": "#F6E3C0", "table": "#7A3E2E", "sky": "#F9CB95", "sun": "#FFE6BA", "amb": "#D9B6D6", "sun_e": 0.6, "amb_e": 0.34,
 		"props": ["saguaro", "pins", "pot", "saguaro", "rock", "pins"], "bits": [], "cover": "#2F8F87"},
 	"sky": {"a": "#8FC4EC", "b": "#ABD6F4", "c": "#C6B8EC", "thread": "#FFFFFF", "paper": "#F7F7FF", "table": "#5C8FC4", "sky": "#CFE8FA", "sun": "#FFF6E6", "amb": "#C2CCF6", "sun_e": 0.48, "amb_e": 0.34,
 		"props": ["tower", "cloud", "rainbow", "cloud", "tower", "cloud"], "bits": [], "cover": "#F0B94A"},
@@ -25,6 +34,7 @@ const CLOTH := {
 		"props": ["planet", "crystal", "starlet", "crystal", "planet", "starlet"], "bits": [], "cover": "#7C4FB0"},
 }
 const FLUFF := {"pompom": "#9A68B0", "beetle": "#EF6A57", "spool": "#5AA8D6", "sock": "#7CC7A8", "moth": "#EBC48A", "cushion": "#DB5346",
+	"goldpom": "#F7C437", "ant": "#A9604A", "mimic": "#F0B93C",
 	"tangle": "#E77A4A", "mothqueen": "#8E7BD6", "wolf": "#9AA6C0",
 	"bee": "#F7C948", "snail": "#C9785A", "spider": "#7A5E92", "penguin": "#3E5375", "snowlet": "#F4F8FC", "crab": "#EF6F55", "jelly": "#F5A6CF", "puffer": "#F2C14B",
 	"gummy": "#6CC24A", "donut": "#F58CB4", "cupcake": "#A8E2DC", "bat": "#6A4C93", "ghost": "#F3F0FA", "pumpkin": "#EF8A34", "robot": "#7FB3C9", "top": "#EF6A57", "jackbox": "#8A5FC0",
@@ -33,7 +43,7 @@ const FLUFF := {"pompom": "#9A68B0", "beetle": "#EF6A57", "spool": "#5AA8D6", "s
 ## What a shot looks like: model, tint, size, glow
 const SHOTS := {"pin": ["pin", "#F7C948", 1.25, 0.25], "blade": ["needle", "#F4F8FF", 1.0, 0.25], "loop": ["yarn", "#F2A23C", 0.85, 0.25], "dust": ["yarn", "#FF8FB4", 0.8, 0.25],
 	"web": ["yarn", "#FFFFFF", 0.95, 0.3], "snow": ["snowball", "#FFFFFF", 1.0, 0.25], "bubble": ["ball", "#9FE4F7", 1.3, 0.35], "candy": ["candy", "#FFFFFF", 1.05, 0.25], "bolt": ["bolt", "#FFDC55", 0.75, 0.5],
-	"venom": ["ball", "#A6E04E", 1.05, 0.4], "orb": ["ball", "#F58CFF", 1.05, 0.6], "seed": ["ball", "#FFF3B0", 0.6, 0.5]}
+	"venom": ["ball", "#A6E04E", 1.05, 0.4], "orb": ["ball", "#F58CFF", 1.05, 0.6], "seed": ["ball", "#FFF3B0", 0.6, 0.5], "button": ["button", "#F3B23C", 0.95, 0.35]}
 
 var fight: Fight
 var theme := "meadow"
@@ -46,6 +56,8 @@ var shot_nodes := {}
 var marks := {}
 var zone_nodes := {}  # Zone -> {n, mark, fall}
 var pals := {}  # Friend -> Puppet
+var pick_nodes := {}  # Pick -> Node3D
+var basket: Node3D  # the picnic, with its cookies in "cookies"
 var shell: MeshInstance3D  # the shield
 var needles: Array[Node3D] = []
 var bars := {}
@@ -275,6 +287,22 @@ func show_fight(f: Fight, look := {}) -> void:
 			zone_nodes[z].n.queue_free()
 			zone_nodes.erase(z))
 	f.friend_acted.connect(_on_friend)
+	f.foe_left.connect(_on_left)
+	f.pick_added.connect(func(p: Fight.Pick) -> void:
+		var n := _model("star", Color.WHITE if p.worth == 1 else Color("#FFB0C8"), 0.55)
+		n.scale = Vector3.ONE * (0.8 if p.worth == 1 else 1.35)
+		pick_nodes[p] = n)
+	f.pick_gone.connect(func(p: Fight.Pick, taken: bool) -> void:
+		puff(p3(p.pos, 0.5), Color("#FFE27A"), 14 if taken else 4, 4.2 if taken else 1.5)
+		if pick_nodes.has(p):
+			pick_nodes[p].queue_free()
+			pick_nodes.erase(p))
+	f.scored.connect(func(at: Vector2, n: int) -> void:
+		if n > 1:
+			number(p3(at, 1.6), "+%d" % n, "crit")
+			puff(p3(at, 0.6), Color("#F7C437"), 24, 5.5))
+	if f.rule == "guard":
+		_picnic(f)
 	f.hero_shielded.connect(func() -> void:
 		puff(p3(f.hero_pos, 0.7), Color("#8FE3DA"), 22, 5.0)
 		kick(0.25))
@@ -292,10 +320,44 @@ func show_fight(f: Fight, look := {}) -> void:
 	f.boss_phase.connect(func(b: Fight.Foe, _n: int) -> void:
 		kick(0.7)
 		puff(p3(b.pos, 1.0), Color(FLUFF[b.kind]), 26, 5.0))
+	f.basket_changed.connect(_cookies)
 	for i in f.rank("needles") + (1 if f.rank("needles") > 0 else 0):
 		var n := _model("needle", Color.WHITE)
 		needles.append(n)
 	_camera(0.0, true)
+
+
+## The basket in the middle, piled with cookies.
+func _picnic(f: Fight) -> void:
+	basket = _model("picnic", Color.WHITE, 0.05)
+	for i in 10:
+		var c := _model("cookie", Color.WHITE, 0.1)
+		remove_child(c)
+		basket.add_child(c)
+		var ring := i < 6
+		var a := i * TAU / (6.0 if ring else 4.0) + (0.0 if ring else 0.5)
+		c.position = Vector3(cos(a), 0, sin(a)) * (0.4 if ring else 0.2) + Vector3(0, 0.4 if ring else 0.6, 0)
+		c.rotation = Vector3(-0.5 + sin(i * 2.3) * 0.4, a, cos(i * 1.7) * 0.4)
+		c.name = "c%d" % i
+	_cookies(f.basket)
+
+
+func _cookies(left: int) -> void:
+	if basket == null:
+		return
+	for i in 10:
+		basket.get_node("c%d" % i).visible = i < ceili(left / 2.0)
+	basket.scale = Vector3(1.12, 0.86, 1.12)
+	if fight and fight.time > 0.1:
+		puff(Vector3(0, 0.8, 0), Color("#D9A05B"), 7, 2.8)
+
+
+## Someone who got away, or was still here when the bell rang.
+func _on_left(f: Fight.Foe) -> void:
+	if puppets.has(f):
+		puff(p3(f.pos, 0.5), Color(FLUFF[f.kind]), 10, 3.0)
+		puppets[f].queue_free()
+		puppets.erase(f)
 
 
 static func dress(p: Puppet, look: Dictionary) -> void:
@@ -364,7 +426,10 @@ func clear() -> void:
 	if guest:
 		guest.queue_free()
 		guest = null
-	for d: Dictionary in [puppets, ball_nodes, shot_nodes, marks, bars, pals]:
+	if basket:
+		basket.queue_free()
+		basket = null
+	for d: Dictionary in [puppets, ball_nodes, shot_nodes, marks, bars, pals, pick_nodes]:
 		for n: Node in d.values():
 			n.queue_free()
 		d.clear()
@@ -737,6 +802,8 @@ func tick(dt_real: float) -> void:
 			n.rotation.z = time * 8.0
 		elif s.kind == "blade":
 			n.rotation.y = time * 13.0
+		elif s.kind == "button":
+			n.rotation.y = time * 6.0
 		elif s.kind in ["loop", "dust", "web", "snow", "candy"]:
 			n.rotation.x = time * 7.0
 	for i in needles.size():
@@ -744,6 +811,13 @@ func tick(dt_real: float) -> void:
 		var a := fight.needle_a + TAU * i / needles.size()
 		needles[i].position = p3(q, 0.55) - Vector3(cos(a + PI / 2), 0, sin(a + PI / 2)) * 0.45
 		needles[i].rotation.y = -a + PI
+	for q: Fight.Pick in pick_nodes:
+		var n: Node3D = pick_nodes[q]
+		n.position = p3(q.pos, maxf(0.0, -q.t) * 15.0 + 0.12 + absf(sin(time * 3.4 + q.pos.x)) * 0.16)
+		n.rotation.y = sin(time * 2.2 + q.pos.y) * 0.6
+		n.visible = q.life - q.t > 1.5 or int(time * 11.0) % 3 > 0
+	if basket:
+		basket.scale = basket.scale.lerp(Vector3.ONE, 1.0 - exp(-9.0 * dt))
 	_zones(dt)
 	_friends(dt)
 	hero.mat.set_shader_parameter("tint", Color("#D9D3E6") if fight.web > 0.0 else Color.WHITE)
@@ -830,7 +904,7 @@ func _bar(f: Fight.Foe, _p: Puppet) -> void:
 		add_child(made)
 		bars[f] = made
 	var n: MeshInstance3D = bars[f]
-	n.position = p3(f.pos, {"moth": 1.75, "sock": 1.45, "beetle": 0.95, "crab": 1.15, "jackbox": 1.75, "snake": 1.05, "ghost": 1.75, "cactus": 1.35, "scorpion": 1.35, "robot": 1.4}.get(f.kind, 1.7 if Balance.FOES[f.kind].has("fly") else 1.25) * f.size)
+	n.position = p3(f.pos, {"moth": 1.75, "ant": 1.2, "goldpom": 1.35, "sock": 1.45, "beetle": 0.95, "crab": 1.15, "jackbox": 1.75, "snake": 1.05, "ghost": 1.75, "cactus": 1.35, "scorpion": 1.35, "robot": 1.4}.get(f.kind, 1.7 if Balance.FOES[f.kind].has("fly") else 1.25) * f.size)
 	n.global_basis = cam.global_basis
 	(n.material_override as ShaderMaterial).set_shader_parameter("v", f.hp / f.hp_max)
 

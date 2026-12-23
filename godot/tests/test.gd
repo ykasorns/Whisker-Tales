@@ -6,7 +6,7 @@ func ok(c: bool, what: String) -> void:
 	n += 1
 	if not c: bad += 1; print("FAIL ", what)
 func _ready() -> void:
-	_words(); _assets(); _save(); _old_save(); _knit(); _grow(); _friends(); _away(); _fight(); _zones(); _plan()
+	_words(); _assets(); _save(); _old_save(); _knit(); _grow(); _friends(); _away(); _fight(); _zones(); _plan(); _daily(); _dungeons()
 	print("%d checks, %d failed" % [n, bad])
 	get_tree().quit(1 if bad else 0)
 func _words() -> void:
@@ -18,13 +18,21 @@ func _words() -> void:
 	for s: String in Balance.SLOTS:
 		for i in 5: ok(T.W.has(s + str(i)), "gear words " + s + str(i))
 	for c: Dictionary in Balance.CHAPTERS: ok(T.W.has(c.id) and T.W.has(c.boss), "chapter words")
+	for id: String in Balance.PETS: ok(T.W.has(id) and T.W.has(id + "_d") and T.W.has(id + "_5"), "friend words " + id)
+	for id: String in Balance.SKILLS: ok(T.W.has(id) and T.W.has(id + "_d"), "skill words " + id)
+	for id: String in Balance.TRIALS: ok(T.W.has(id) and T.W.has(id + "_d") and T.W.has(id + "_go") and T.W.has("goods_" + Balance.TRIALS[id].gives), "dungeon words " + id)
 func _assets() -> void:
 	for p: String in Balance.PERKS: ok(ResourceLoader.exists("res://assets/icons/%s.png" % Balance.PERKS[p].icon), "icon " + p)
 	for s: String in Balance.SLOTS:
 		for i in 5: ok(Kit.gear_icon(s, i) != null, "gear icon " + s)
 	for f: String in Balance.FOES: ok(ResourceLoader.exists("res://models/%s.glb" % f) and Arena.FLUFF.has(f), "model " + f)
-	for a in ["throw", "hit0", "hit5", "snap0", "snap2", "pounce", "hurt", "pop", "sprout", "shoot", "boom", "yarn", "tap", "page", "patch", "knit", "reveal0", "reveal4", "win", "lose", "boss", "purr"]: ok(ResourceLoader.exists("res://assets/audio/%s.wav" % a), "sound " + a)
-	for a in ["home", "meadow", "attic", "winter", "boss"]: ok(ResourceLoader.exists("res://assets/audio/%s.ogg" % a), "music " + a)
+	for a in ["throw", "hit0", "hit5", "snap0", "snap2", "pounce", "hurt", "pop", "sprout", "shoot", "boom", "yarn", "tap", "page", "patch", "knit", "reveal0", "reveal4", "win", "lose", "boss", "purr", "shield", "friend", "land", "level", "munch"]: ok(ResourceLoader.exists("res://assets/audio/%s.wav" % a), "sound " + a)
+	for a in ["home", "meadow", "attic", "winter", "boss", "beach", "bakery", "hollow", "toybox", "desert", "sky", "stars", "last", "daily"]: ok(ResourceLoader.exists("res://assets/audio/%s.ogg" % a), "music " + a)
+	for id: String in Arena.CLOTH:
+		ok(ResourceLoader.exists("res://assets/ground/%s.webp" % id), "ground " + id)
+		for p: String in Arena.CLOTH[id].props: ok(ResourceLoader.exists("res://models/%s.glb" % p), "prop " + p)
+	for c: Dictionary in Balance.CHAPTERS: ok(Kit.icon(c.boss) != null and Kit.icon(c.friend) != null, "faces " + c.id)
+	for id: String in Balance.TRIALS: ok(Arena.CLOTH.has(id) and Kit.icon(DungeonScreen.FACES[id]) != null and Kit.icon(DungeonScreen.ICONS[Balance.TRIALS[id].gives]) != null, "dungeon pictures " + id)
 func _save() -> void:
 	Save.data.yarn = 123; Save.data.gear = {"hat2": [3, 1]}; Save.data.worn = {"hat": 2}; Save.data.best[0] = 5; Save.data.quilt = {"y_quick": 2}; Save.data.friends = {"owl": 4}; Save.data.with = ["owl"]
 	Save.write(); Save.data = {}; Save.read()
@@ -37,7 +45,7 @@ func _save() -> void:
 	Save.data = Save.fresh(); Save.data.carry = 3; Save.write(); Save.read(); ok(Save.data.yarn == Balance.knit_cost(0), "the first run always pays for the first hat")
 	Save.data.knits = 0
 	Save.data.knits = 9; Save.data.yarn = 5000; Save.write(); Save.read(); var kr := RandomNumberGenerator.new(); ok(not Save.knit(kr).is_empty() and Save.data.knits == 10, "knitting works after a restart")
-	for junk in ['[]', '{"yarn":"x","gear":5,"best":[1],"won":null,"sfx":1,"friends":{"dog":2,"owl":"x"},"with":[3,"dog"],"quilt":{"zz":1},"open":99}', '']:
+	for junk in ['[]', '{"yarn":"x","gear":5,"best":[1],"won":null,"sfx":1,"friends":{"dog":2,"owl":"x"},"with":[3,"dog"],"quilt":{"zz":1},"open":99,"daily":{"day":"x","cave":[1]},"trials":{"cave":[9,"x"],"zz":[1],"vault":3},"pend":{"id":"cave"},"treats":"q"}', '']:
 		for e in ["", ".old"]:
 			f = FileAccess.open(Save.PATH + e, FileAccess.WRITE); f.store_string(junk); f.close()
 		Save.read(); ok(Save.data.yarn == 0 and Save.data.gear is Dictionary and Save.data.best.size() == 10 and Save.data.won.size() == 10 and Save.data.friends.is_empty() and Save.data.with.is_empty() and Save.data.quilt.is_empty() and int(Save.data.open) <= 10, "junk save: " + junk)
@@ -71,8 +79,8 @@ func _friends() -> void:
 	Save.meet("mouse"); ok(Save.data.with == ["chick"], "room for one"); Save.walk_with("mouse"); ok(Save.data.with == ["mouse"], "swap"); Save.walk_with("mouse"); ok(Save.data.with == [], "rest"); Save.walk_with("owl"); ok(Save.data.with == [], "cannot take who is still lost")
 	for id in ["seal", "turtle", "piglet"]: Save.meet(id)
 	Save.data.with = []; Save.walk_with("seal"); Save.walk_with("chick"); Save.walk_with("turtle"); ok(Save.data.with == ["chick", "turtle"], "five friends: room for two")
-	ok(not Save.feed("chick"), "no yarn, no treat"); Save.data.yarn = 30; ok(Save.feed("chick") and Save.friend("chick") == 2 and Save.data.yarn == 0, "feeding")
-	Save.data.yarn = 999999
+	ok(not Save.feed("chick"), "no treats, no feeding"); Save.data.treats = 3; ok(Save.feed("chick") and Save.friend("chick") == 2 and Save.data.treats == 0, "feeding")
+	Save.data.treats = 999999
 	for i in 30: Save.feed("chick")
 	ok(Save.friend("chick") == Balance.PET_MAX, "friends stop growing")
 	# every friend, small and grown, does its trick and shortens or eases a fight
@@ -134,3 +142,51 @@ func _plan() -> void:
 	for i in 60:
 		for id in e.perk_choices(1): e.take(id)
 	ok(e.perk_choices().is_empty(), "patches run out")
+func _daily() -> void:
+	Save.data = Save.fresh()
+	ok(not Save.trial_enter("cave", 1, 100), "closed until the first boss is beaten"); Save.data.won[0] = 1
+	for i in 3: ok(Save.trial_left("cave", 100) == 3 - i and Save.trial_enter("cave", 1, 100), "three runs a day"); Save.trial_finish("cave", 1, 0)
+	ok(not Save.trial_enter("cave", 1, 100) and Save.trial_left("vault", 100) == 3, "then it is over, the others are not touched")
+	ok(Save.trial_left("cave", 99) == 0, "a flight west gives nothing"); ok(Save.trial_left("cave", 101) == 3, "a new day does"); ok(Save.trial_left("cave", 50) == 3, "a clock that was wrong locks nobody out")
+	ok(not Save.trial_enter("cave", 2, 101), "level 2 is shut")
+	Save.data.yarn = 0; Save.trial_enter("cave", 1, 101); var g := Save.trial_finish("cave", 1, Balance.TRIALS.cave.goals[1])
+	ok(g.stars == 2 and g.opened and Save.trial_top("cave") == 2 and g.pay > 0 and Save.data.yarn == g.pay, "two stars pay and open the next level")
+	ok(Save.trial_sweep("cave", 1, 101).is_empty(), "no collecting before three stars"); Save.trial_enter("cave", 1, 101); Save.trial_finish("cave", 1, 9999); ok(Save.data.yarn == g.pay + Balance.trial_full("cave", 1), "pay stops at the full pay")
+	g = Save.trial_sweep("cave", 1, 101); ok(g.pay == Balance.trial_full("cave", 1) and Save.trial_left("cave", 101) == 0 and Save.trial_sweep("cave", 1, 101).is_empty(), "collecting costs a run")
+	for q: Array in [["vault", "buttons"], ["picnic", "treats"], ["meteor", "xp"]]:
+		var was: int = Save.data[q[1]]; Save.trial_enter(q[0], 1, 101); g = Save.trial_finish(q[0], 1, 10); ok(g.gives == q[1] and (int(Save.data[q[1]]) > was or g.ups > 0), "goods of " + q[0])
+	var c: Array = [Save.data.best.duplicate(), Save.data.won.duplicate(), Save.data.open, Save.data.runs]; Save.trial_enter("vault", 1, 102); Save.trial_finish("vault", 1, 100); ok(c == [Save.data.best, Save.data.won, Save.data.open, Save.data.runs], "chapters are left alone")
+	# closed in the middle
+	Save.trial_enter("cave", 1, 102); Save.data.pend.score = Balance.TRIALS.cave.goals[2]; var y: int = Save.data.yarn; Save.write(); Save.read(); ok(Save.data.yarn == y + Balance.trial_full("cave", 1) and Save.data.pend.is_empty() and Save.trial_left("cave", 102) == 2, "closed inside: paid, and only once"); Save.read(); ok(Save.data.yarn == y + Balance.trial_full("cave", 1), "really once")
+	ok(typeof(Save.data.trials.cave[0]) == TYPE_INT and Save.trial_best("cave", 1) == 3 and typeof(Save.data.daily.day) == TYPE_INT, "stars come back whole")
+	for id: String in Balance.TRIALS:
+		var last := 0
+		for t in 10: ok(Balance.trial_full(id, t + 1) > last, "deeper pays more"); last = Balance.trial_full(id, t + 1)
+		var seen := {}
+		for d in 30:
+			var p := Balance.trial_perks(id, d); ok(p.size() == 3 and p == Balance.trial_perks(id, d), "patches of the day"); seen[str(p)] = true
+		ok(seen.size() > 1 or Balance.TRIALS[id].pool.size() == 3, "other days, other patches")
+func _dungeons() -> void:
+	for id: String in Balance.TRIALS:
+		for t in [1, 10]:
+			var p := RunPlan.new(); p.start_trial(id, t, {"hp": 9999.0, "damage": 14.0, "snap": 14.0, "crit": 0.1, "speed": 4.6, "skills": {}, "friends": [{"id": "owl", "lv": 5}, {"id": "starfox", "lv": 5}]}, 5, 3)
+			var f := p.make_fight(); var bad_ := false; var ends := [0]; f.ended.connect(func(_w: bool) -> void: ends[0] += 1)
+			while not f.over and f.time < 100:
+				f.autopilot(); f.step(1.0 / 60.0)
+				if f.basket < 0 or f.basket > Balance.PICNIC or f.foes.size() > 40: bad_ = true
+				for e in f.foes:
+					if absf(e.pos.x) > Balance.ARENA.x + .5 or absf(e.pos.y) > Balance.ARENA.y + .5 or not is_finite(e.hp + e.pos.x + e.pos.y): bad_ = true
+			ok(f.over and ends[0] == 1 and not bad_ and f.time <= f.limit + 0.1 and Trials.result(f) >= 0, "dungeon %s level %d t=%.0f score %d" % [id, t, f.time, Trials.result(f)])
+			ok(p.last_page() and not p.is_boss() and not p.is_treasure(), "one round only")
+	var p2 := RunPlan.new(); p2.start_trial("picnic", 1, {"hp": 100.0, "damage": 0.0, "snap": 0.0, "crit": 0.0, "speed": 4.6}, 5, 3); var g := p2.make_fight(); g.safe = 999.0
+	while not g.over: g.step(1.0 / 60.0)
+	ok(g.basket == 0 and Trials.result(g) == 0, "nobody guards: the ants take it all")
+	var a := Fight.new(); a.setup({"hp": 100.0, "damage": 1.0, "snap": 1.0, "crit": 0.0, "speed": 4.6}, {}, 100.0, [], 1.0, 1.0, 5); Trials.begin(a, "picnic", 1); var e := a.spawn("ant", Vector2(0.5, 0)); e.to("walk"); Trials.thief(a, e, Vector2.UP); ok(e.state == "carry" and a.basket == Balance.PICNIC - 1, "an ant takes one"); a._damage(e, 9999, "hit"); ok(a.basket == Balance.PICNIC, "beaten, it gives it back")
+	var early := Fight.new(); early.setup({"hp": 100.0, "damage": 1.0, "snap": 1.0, "crit": 0.0, "speed": 4.6}, {}, 100.0, [], 1.0, 1.0, 5); Trials.begin(early, "picnic", 1)
+	ok(Trials.result(early) == 0, "leaving the picnic at once pays nothing"); early.step(1.0 / 60.0); ok(Trials.result(early) == 0, "nor a moment later")
+	early.clock = early.limit / 2.0; ok(Trials.result(early) == Balance.PICNIC / 2, "half the time, half the cookies")
+	# a save from before the dungeons
+	var old := Save.fresh(); for k in ["treats", "daily", "trials", "pend"]: old.erase(k)
+	old.yarn = 77; old.won[0] = 1; old.friends = {"chick": 3}
+	var o := FileAccess.open(Save.PATH, FileAccess.WRITE); o.store_string(JSON.stringify(old)); o.close(); Save.read()
+	ok(Save.data.yarn == 77 and Save.data.treats == 0 and Save.data.pend.is_empty() and Save.friend("chick") == 3 and Save.trial_left("cave", Save.today()) == 3 and Save.trials_open(), "an older save gets the dungeons and loses nothing")

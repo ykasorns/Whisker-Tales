@@ -1,11 +1,12 @@
 extends SceneTree
-# Bakes the quilted page of every chapter from shaders/ground.gdshader: -s tests/bake.gd
+# Bakes the quilted page of every chapter from shaders/ground.gdshader: -s tests/bake.gd [-- names]
 const SIZE := Vector2(9.2, 12.6)
 func _init() -> void:
 	var src := (load("res://shaders/ground.gdshader") as Shader).code.replace("render_mode specular_disabled;", "render_mode unshaded;")
 	src = src.substr(0, src.find("void light()"))
 	var sh := Shader.new(); sh.code = src
 	for id: String in Arena.CLOTH:
+		if not OS.get_cmdline_user_args().is_empty() and not id in OS.get_cmdline_user_args(): continue
 		var vp := SubViewport.new(); vp.size = Vector2i(1536, 2104); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.msaa_3d = Viewport.MSAA_4X
 		root.add_child(vp)
 		var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = SIZE; m.mesh = pm

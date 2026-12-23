@@ -136,16 +136,43 @@ func begin(c: int) -> void:
 	plan.worlds = int(Save.data.open)
 	plan.start(c % Balance.ENDLESS, Save.stats(), c == Balance.ENDLESS)
 	hud.plan = plan
+	hud.set_goods()
 	hud.set_yarn(0)
 	hud.set_auto(Save.data.auto)
 	hud.hp = 1.0
 	_page()
 
 
+## One round in a daily dungeon. The run is spent at the door.
+func begin_trial(id: String, tier: int) -> bool:
+	var day := Save.today()
+	if not Save.trial_enter(id, tier, day):
+		return false
+	plan = RunPlan.new()
+	plan.start_trial(id, tier, Save.stats(), day)
+	hud.plan = plan
+	hud.set_goods()
+	hud.set_yarn(0)
+	hud.set_auto(Save.data.auto)
+	hud.hp = 1.0
+	_page()
+	return true
+
+
+## Back from a dungeon to the list of them.
+func dungeons() -> void:
+	home()
+	var d := DungeonScreen.new()
+	d.main = self
+	if plan and plan.trial != "":
+		d.picked = plan.trial
+	open(d)
+
+
 func _page() -> void:
 	close()
 	var c: Dictionary = Balance.CHAPTERS[plan.world()]
-	arena.set_theme(c.id, plan.page * 7 + plan.chapter + 1)
+	arena.set_theme(plan.set_name(), plan.page * 7 + plan.chapter + 1)
 	fight = plan.make_fight()
 	_listen(fight)
 	arena.show_fight(fight, Save.look())
@@ -159,6 +186,10 @@ func _page() -> void:
 	walked = 0.0
 	if plan.tutorial and plan.page == 0:
 		hud.hint = "drag"
+	if plan.trial != "":
+		Sound.music({"vault": "boss", "meteor": "stars"}.get(plan.trial, "daily"))
+		hud.shout(T.t(plan.trial + "_go"))
+		return
 	Sound.music(("last" if c.boss == "unraveler" else "boss") if plan.is_boss() else c.id)
 	if plan.is_boss():
 		Sound.play("boss")
@@ -183,8 +214,9 @@ func _listen(f: Fight) -> void:
 	f.foe_died.connect(func(e: Fight.Foe) -> void:
 		Sound.play("pop" if not e.boss else "boom", randf_range(0.9, 1.15))
 		plan.kills += 1
-		plan.yarn += ceili(e.yarn * Save.yarn_scale(plan.world()))
-		if f.foes.filter(func(o: Fight.Foe) -> bool: return not o.dead).is_empty() and f.wave >= f.waves.size() - 1:
+		if plan.trial == "":
+			plan.yarn += ceili(e.yarn * Save.yarn_scale(plan.world()))
+		if plan.trial == "" and f.foes.filter(func(o: Fight.Foe) -> bool: return not o.dead).is_empty() and f.wave >= f.waves.size() - 1:
 			slow = 0.55)
 	f.shot_fired.connect(func(_s: Fight.Shot) -> void: Sound.play("shoot", randf_range(0.9, 1.1), 0.7))
 	f.hero_hurt.connect(func(_a: float) -> void:
@@ -203,6 +235,15 @@ func _listen(f: Fight) -> void:
 	f.zone_landed.connect(func(z: Fight.Zone) -> void:
 		if z.kind in ["lob", "bolt", "bomb", "stomp", "star"]:
 			Sound.play("land", randf_range(0.85, 1.1), 0.8 if z.kind == "stomp" else 0.5))
+	f.pick_gone.connect(func(p: Fight.Pick, taken: bool) -> void:
+		if taken:
+			Sound.play("yarn" if p.worth == 1 else "reveal1", 1.0 + 0.04 * (f.score % 8))
+			Sound.buzz(8))
+	f.scored.connect(func(_a: Vector2, n: int) -> void:
+		if n > 1 and f.rule == "rush":
+			Sound.play("reveal1", 1.1))
+	f.basket_changed.connect(func(n: int) -> void:
+		Sound.play("munch" if n < hud.score else "yarn", 1.2, 0.8))
 	f.boom.connect(func(_a: Vector2, _r: float) -> void: Sound.play("boom", 1.2, 0.6))
 	f.boss_phase.connect(func(_b: Fight.Foe, _n: int) -> void: Sound.play("boss", 1.2))
 	f.wave_started.connect(func(i: int, _n: int) -> void:
@@ -217,9 +258,9 @@ func _ended(won: bool) -> void:
 	hud.holding = false
 	state = "between"
 	if won:
-		after = 1.15 if not plan.is_boss() else 2.4
+		after = 1.5 if plan.trial != "" else 1.15 if not plan.is_boss() else 2.4
 		arena.outro = "win"
-		Sound.play("patch" if not plan.is_boss() else "win")
+		Sound.play("patch" if not plan.is_boss() and plan.trial == "" else "win")
 	else:
 		after = 1.3
 		arena.outro = "lose"
@@ -255,6 +296,12 @@ func pick() -> void:
 
 ## Adds up what the run brought home and shows it.
 func _finish(won: bool) -> void:
+	if plan.trial != "":
+		var got: Dictionary = Save.trial_finish(plan.trial, plan.tier, Trials.result(fight))
+		hud.visible = false
+		state = "menu"
+		show_loot(got)
+		return
 	var out: Dictionary = Save.finish(plan, won)
 	if out.opened != "":
 		chapter = plan.chapter + 1
@@ -264,6 +311,13 @@ func _finish(won: bool) -> void:
 	r.main = self
 	r.out = out
 	open(r)
+
+
+func show_loot(got: Dictionary) -> void:
+	var l := LootScreen.new()
+	l.main = self
+	l.out = got
+	open(l)
 
 
 func _pause() -> void:
@@ -313,6 +367,9 @@ func _watch(real: float) -> void:
 			v.msaa_3d = Viewport.MSAA_DISABLED
 
 
+var kept := 0
+
+
 func _process(real: float) -> void:
 	_watch(real)
 	var dt := minf(real, 0.05)
@@ -338,8 +395,12 @@ func _process(real: float) -> void:
 						fight.autopilot(0.75)
 					fight.step(s)
 					left -= s
+				if plan.trial != "" and int(fight.time / 4.0) != kept:  # a browser tab closes without a word
+					kept = int(fight.time / 4.0)
+					_keep()
+					Save.write()
 			arena.tick(dt * (k if arena.freeze <= 0.0 else 1.0))
-			hud.set_yarn(plan.yarn)
+			hud.set_yarn(plan.yarn if plan.trial == "" else Balance.trial_pay(plan.trial, plan.tier, Trials.result(fight)))
 			hud.tick(dt)
 			if after > 0.0 and state == "between":
 				after -= dt
@@ -397,6 +458,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		fight.pounce()
 
 
+## The score so far in a dungeon: paid out next time if the phone or the browser closes the game.
+func _keep() -> void:
+	if fight and not Save.data.pend.is_empty():
+		Save.data.pend.score = Trials.result(fight)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if state == "fight":
@@ -409,6 +476,9 @@ func _notification(what: int) -> void:
 		elif state == "home":
 			home()
 	elif what == NOTIFICATION_APPLICATION_PAUSED and plan and state in ["fight", "paused", "between"]:
-		Save.data.carry = plan.yarn
+		if plan.trial == "":
+			Save.data.carry = plan.yarn
+		else:
+			_keep()
 		Save.write()
 		_pause()

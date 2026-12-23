@@ -48,6 +48,7 @@ No ads. No in-app purchases. Plays offline.
 ## Forms in Play Console (answers that match this build)
 - App or game: Game · Action · Free
 - Ads: No · In-app purchases: No
+- **When `data/ad_ids.gd` is filled in, change:** Ads: Yes · Data safety: the ad SDK collects device ids, approximate location, app activity and diagnostics (copy the current list from Google's AdMob data disclosure page) · Advertising ID: yes, for ads · permissions gain internet and advertising id · drop "No ads" / "ไม่มีโฆษณา" from both descriptions
 - Data safety: no data collected, no data shared. The save file stays on the phone. No network permission. Android's own backup is on, so the save can go to the player's own Google backup; it never comes to us.
 - Permissions: VIBRATE only
 - Target audience: 13+ (YK's earlier choice)

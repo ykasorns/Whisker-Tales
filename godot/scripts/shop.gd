@@ -1,17 +1,21 @@
 extends Node
 ## The counter between the game and whoever takes the money or shows the clips.
-## The game only asks this node. Today one store stands behind it: the test store
-## (scripts/test_store.gd), which costs nothing. Without a store the game has no shop
-## and no clips at all. Google Play and AdMob come in here later, with the same calls.
+## The game only asks this node. Behind it stand a store (today only the test store,
+## scripts/test_store.gd, which costs nothing; Google Play comes in later with the same calls)
+## and someone who shows clips: Google (scripts/google_ads.gd) on Android, else the test store.
+## Without a store the game has no shop, without clips it has no clip buttons.
 ##
 ## A store has: price(id) -> String, buy(id) [signal paid(receipt, id), refused(id)],
-## finish(receipt, id), orders() -> [[receipt, id]] still owned or not handed over yet,
-## clip_ready() -> bool, clip() -> bool (coroutine: true = watched to the end).
+## finish(receipt, id), orders() -> [[receipt, id]] still owned or not handed over yet.
+## Whoever shows clips has: clip_ready() -> bool, clip() -> bool (coroutine: true = watched to the end).
+
+const Google := preload("res://scripts/google_ads.gd")
 
 signal changed  # goods came in
 signal bought(id: String)
 
 var store: Node
+var ads: Node
 var gifts := false  # what a clip would give is simply given (the web, YK 2026-11-25)
 var busy := false
 
@@ -25,9 +29,20 @@ func _ready() -> void:
 			store.refused.connect(func(_id: String) -> void:
 				busy = false
 				changed.emit())
+			ads = store
 			_collect()
 		"web":
 			gifts = true
+	if Google.here():
+		ads = Google.new()
+		add_child(ads)
+
+
+## The player is home and nothing is going on: the moment for a consent form, if one is due.
+## Nothing is asked before the first run has been played, nor of those who paid for no ads.
+func wake() -> void:
+	if ads is Google and int(Save.data.runs) > 0 and not Save.owns("noads"):
+		ads.wake()
 
 
 ## The test store never opens in a build made for players.
@@ -95,9 +110,9 @@ func restore() -> int:
 func offer(spot: String) -> String:
 	if int(Save.data.runs) == 0 or Save.clips_left(spot, Save.today()) < 1:
 		return ""
-	if gifts or store != null and Save.owns("noads"):
+	if gifts or Save.owns("noads"):
 		return "free"
-	return "clip" if store != null and store.clip_ready() else ""
+	return "clip" if ads != null and ads.clip_ready() else ""
 
 
 ## True once the player has earned it. Nothing is used up by a clip closed too early.
@@ -107,7 +122,7 @@ func claim(spot: String) -> bool:
 		return false
 	if how == "clip":
 		busy = true
-		var seen: bool = await store.clip()
+		var seen: bool = await ads.clip()
 		busy = false
 		if not seen:
 			return false

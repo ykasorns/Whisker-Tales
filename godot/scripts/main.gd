@@ -120,6 +120,7 @@ func home() -> void:
 	h.main = self
 	open(h)
 	Sound.music("home")
+	Shop.wake()
 
 
 func show_chapter(c: int) -> void:
@@ -368,7 +369,7 @@ func give_up() -> void:
 ## Weaker phones: draw the 3D world a little smaller until it runs smoothly.
 ## The interface always stays sharp.
 func _watch(real: float) -> void:
-	if turning or real > 0.25 or DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED:
+	if turning or Shop.busy or real > 0.25 or DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED:
 		return
 	frames += 1
 	watched += real

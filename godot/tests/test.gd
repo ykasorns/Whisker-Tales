@@ -1,12 +1,13 @@
 extends Node
 # godot --headless --path . res://tests/test.tscn -- --test --save=unit --fresh
 var bad := 0
+var state := ""
 var n := 0
 func ok(c: bool, what: String) -> void:
 	n += 1
 	if not c: bad += 1; print("FAIL ", what)
 func _ready() -> void:
-	_words(); _assets(); _save(); _old_save(); _knit(); _grow(); _friends(); _away(); _fight(); _zones(); _plan(); _daily(); _dungeons(); _goods(); _orders(); _stand_up(); await _clips()
+	_words(); _assets(); _save(); _old_save(); _knit(); _grow(); _friends(); _away(); _fight(); _zones(); _plan(); _daily(); _dungeons(); _goods(); _orders(); _stand_up(); await _clips(); await _google()
 	print("%d checks, %d failed" % [n, bad])
 	get_tree().quit(1 if bad else 0)
 func _words() -> void:
@@ -221,7 +222,7 @@ func _goods() -> void:
 func _orders() -> void:
 	ok(not Shop.sells() and Shop.offer("yarn") == "" and Shop.store == null, "without a store there is no shop and no clip")
 	Save.data = Save.fresh(); Save.data.won[0] = 1; Save.data.runs = 2; Save.data.won[1] = 1
-	var st: Node = load("res://scripts/test_store.gd").new(); st.hands_off = true; Shop.add_child(st); st.book = []; Shop.store = st; st.paid.connect(Shop._on_paid); st.refused.connect(func(_i: String) -> void: Shop.busy = false)
+	var st: Node = load("res://scripts/test_store.gd").new(); st.hands_off = true; Shop.add_child(st); st.book = []; Shop.store = st; Shop.ads = st; st.paid.connect(Shop._on_paid); st.refused.connect(func(_i: String) -> void: Shop.busy = false)
 	Shop.buy("basket_l"); ok(Save.data.buttons == 40 and st.orders().is_empty() and not Shop.busy, "bought, handed over, used up")
 	st.says = false; Shop.buy("noads"); ok(not Save.owns("noads") and not Shop.busy, "changed their mind"); st.says = true
 	Shop.buy("noads"); ok(Save.owns("noads") and st.orders().size() == 1, "kept for good"); Shop.buy("noads"); ok(st.orders().size() == 1, "not twice")
@@ -232,7 +233,7 @@ func _clips() -> void:
 	var st: Node = Shop.store
 	st.says = false; ok(not await Shop.claim("yarn") and Save.clips_left("yarn", Save.today()) == 3, "closed early: nothing won, nothing used"); st.says = true
 	for i in 3: ok(await Shop.claim("yarn"), "watched")
-	ok(not await Shop.claim("yarn") and Shop.offer("yarn") == "", "three a day"); Shop.store = null; Shop.gifts = true; ok(Shop.offer("away") == "free" and not Shop.sells(), "on the web: free, and no shop"); Shop.gifts = false; st.queue_free()
+	ok(not await Shop.claim("yarn") and Shop.offer("yarn") == "", "three a day"); Shop.store = null; Shop.ads = null; Shop.gifts = true; ok(Shop.offer("away") == "free" and not Shop.sells(), "on the web: free, and no shop"); Shop.gifts = false; st.queue_free()
 func _stand_up() -> void:
 	var p := RunPlan.new(); p.start(0, {"hp": 100.0, "damage": 10.0, "snap": 9.0, "crit": 0.0, "speed": 4.6}, false, 5); p.page = 7
 	var f := p.make_fight(); var ends := [0]; f.ended.connect(func(_w: bool) -> void: ends[0] += 1)
@@ -242,3 +243,84 @@ func _stand_up() -> void:
 	var t := f.time
 	while not f.over and f.time < 200.0: f.autopilot(); f.step(1.0 / 60.0)
 	ok(f.over and f.time > t and ends[0] == 2, "and the fight goes on to an end")
+
+## Google's side played by a puppet: what the game does must not depend on a phone being there.
+class FakeAds:
+	extends Object
+	signal on_initialization_complete(d: Dictionary)
+	signal on_consent_info_updated_success
+	signal on_consent_info_updated_failure(e: Dictionary)
+	signal on_consent_form_load_success_listener(id: int)
+	signal on_consent_form_load_failure_listener(e: Dictionary)
+	signal on_consent_form_dismissed(id: int, e: Dictionary)
+	signal on_rewarded_ad_loaded(id: int)
+	signal on_rewarded_ad_failed_to_load(id: int, e: Dictionary)
+	signal on_rewarded_ad_showed_full_screen_content(id: int)
+	signal on_rewarded_ad_user_earned_reward(id: int, d: Dictionary)
+	signal on_rewarded_ad_dismissed_full_screen_content(id: int)
+	signal on_rewarded_ad_failed_to_show_full_screen_content(id: int, e: Dictionary)
+	var status := 1
+	var uid := 0
+	var asked := 0
+	var forms := 0
+	var begun := 0
+	var plan := "watched"
+	var request := {}
+	var rules := {}
+	var muted := false
+	func update(_d: Dictionary) -> void:
+		asked += 1
+		if plan == "offline": on_consent_info_updated_failure.emit({"code": 2})
+		else: on_consent_info_updated_success.emit()
+	func get_consent_status() -> int: return status
+	func get_is_consent_form_available() -> bool: return true
+	func get_privacy_options_requirement_status() -> int: return 2 if status == 3 else 1
+	func load_consent_form() -> void: on_consent_form_load_success_listener.emit(4)
+	func initialize() -> void: begun += 1; on_initialization_complete.emit({})
+	func set_publisher_first_party_id_enabled(_b: bool) -> void: pass
+	func set_request_configuration(d: Dictionary, _ids: Array) -> void: rules = d
+	func create() -> int: uid += 1; return uid
+	func load(_unit: String, d: Dictionary, _w: Array, id: int) -> void:
+		request = d
+		if plan == "offline": on_rewarded_ad_failed_to_load.emit(id, {"code": 2})
+		else: on_rewarded_ad_loaded.emit(id)
+	func destroy(_id: int) -> void: pass
+	func show(id: int) -> void:
+		if id == 4 and status == 2: forms += 1; status = 3; on_consent_form_dismissed.emit(id, {}); return
+		muted = AudioServer.is_bus_mute(0)
+		if plan == "never": return
+		if plan == "broken": on_rewarded_ad_failed_to_show_full_screen_content.emit(id, {"code": 1}); return
+		on_rewarded_ad_showed_full_screen_content.emit(id)
+		if plan == "watched": on_rewarded_ad_user_earned_reward.emit(id, {})
+		on_rewarded_ad_dismissed_full_screen_content.emit(id)
+		if plan == "late": Engine.get_main_loop().create_timer(0.3).timeout.connect(func() -> void: on_rewarded_ad_user_earned_reward.emit(id, {}))
+func _frames() -> void:
+	for i in 5: await get_tree().process_frame
+func _google() -> void:
+	ok(not Shop.Google.here(), "no Google on this machine")
+	var g := FakeAds.new(); var names := ["PoingGodotAdMob", "PoingGodotAdMobRewardedAd", "PoingGodotAdMobConsentInformation", "PoingGodotAdMobUserMessagingPlatform"]
+	for s: String in names: Engine.register_singleton(s, g)
+	Save.data = Save.fresh(); Shop.gifts = false; Shop.store = null
+	var a: Node = Shop.Google.new(); Shop.add_child(a); Shop.ads = a
+	Shop.wake(); await _frames(); ok(g.asked == 0 and Shop.offer("yarn") == "", "nobody is asked before the first run")
+	Save.data.runs = 1; Shop.wake(); await _frames()
+	ok(g.asked == 1 and g.begun == 1 and Shop.offer("yarn") == "clip", "then a clip is waiting")
+	ok(g.request.extras.npa == "1" and g.rules.max_ad_content_rating == "G", "calm ads only")
+	ok(await Shop.claim("yarn") and g.muted and not AudioServer.is_bus_mute(0) and not Shop.busy, "watched, and the game kept quiet")
+	await _frames(); ok(Shop.offer("yarn") == "clip", "the next clip is loaded")
+	g.plan = "early"; ok(not await Shop.claim("yarn") and Save.clips_left("yarn", Save.today()) == 2, "closed early: nothing")
+	await _frames(); g.plan = "late"; ok(await Shop.claim("yarn"), "a reward told late still counts")
+	await _frames(); g.plan = "broken"; ok(not await Shop.claim("away") and not Shop.busy, "a clip that breaks gives the game back")
+	await _frames(); g.plan = "never"; a.patience = 0.2; ok(not await Shop.claim("away") and not Shop.busy and not AudioServer.is_bus_mute(0), "so does one that never opens")
+	await _frames(); a.loaded_at -= 4000.0; g.plan = "offline"; ok(Shop.offer("away") == "", "an old clip is not offered, and without network there is no button")
+	Sound.hushed = true; Sound.notification(NOTIFICATION_APPLICATION_PAUSED); Sound.notification(NOTIFICATION_APPLICATION_RESUMED); ok(AudioServer.is_bus_mute(0), "back from another app, the clip still has the sound"); Sound.hushed = false; ok(not AudioServer.is_bus_mute(0), "sound is back")
+	a.queue_free(); g.status = 0; g.asked = 0
+	a = Shop.Google.new(); Shop.add_child(a); Shop.ads = a; Shop.wake(); await _frames(); Shop.wake(); await _frames(); ok(g.asked == 2, "no network when asking for consent: asked again later")
+	a.queue_free(); g.plan = "watched"; g.status = 2; g.begun = 0
+	a = Shop.Google.new(); Shop.add_child(a); Shop.ads = a
+	Shop.wake(); await _frames(); ok(g.forms == 0 and g.begun == 0 and a.form == 4, "a form is due: it waits until the player is home")
+	get_tree().current_scene.set("state", "home"); Shop.wake(); await _frames(); ok(g.forms == 1 and g.begun == 1 and a.may_change_mind(), "asked once, then clips")
+	a.queue_free(); Save.data.owned = {"noads": 1}; g.asked = 0; Shop.ads = Shop.Google.new(); Shop.add_child(Shop.ads); Shop.wake(); await _frames(); ok(g.asked == 0 and Shop.offer("yarn") == "free", "who paid for no ads never meets Google")
+	Shop.ads.queue_free(); Shop.ads = null
+	for s: String in names: Engine.unregister_singleton(s)
+	g.free()

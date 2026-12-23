@@ -10,6 +10,11 @@ var tunes: Array[AudioStreamPlayer] = []
 var now := ""
 var on := 0
 var duck := 1.0
+var asleep := false
+var hushed := false:  # something with its own sound is in front of the game
+	set(v):
+		hushed = v
+		AudioServer.set_bus_mute(0, asleep or hushed)
 
 
 func _ready() -> void:
@@ -74,6 +79,8 @@ func _process(dt: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
-		AudioServer.set_bus_mute(0, true)
+		asleep = true
+		hushed = hushed
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
-		AudioServer.set_bus_mute(0, false)
+		asleep = false
+		hushed = hushed

@@ -221,6 +221,7 @@ const W := {
 	"clips_run": ["รอบละ 1 ครั้ง · วันนี้เหลือ %d", "Once a run · %d left today"],
 	"yarn_x2": ["ไหม x2", "Yarn x2"],
 	"one_more": ["อีก 1 รอบ", "1 more run"],
+	"privacy": ["ตัวเลือกความเป็นส่วนตัว", "Privacy options"],
 	"odds": ["โอกาสถักได้", "Knitting chances"],
 	"under_skin": ["ใส่ชุดจากร้านอยู่ ของในตู้ยังเพิ่มพลังตามปกติ", "Shop outfit on. Your gear still counts."],
 	"odds_ten": ["ทุกชิ้นที่ 10 ได้หายากขึ้นไปเสมอ", "Every 10th is Rare or better"],

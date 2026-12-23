@@ -5,9 +5,14 @@ func build() -> void:
 	dim(0.55)
 	var c := Cloth.new(Kit.LINEN, Color("#D98A6C"), 60.0, 50)
 	c.custom_minimum_size = Vector2(940, 0)
-	var words := Kit.wrap(T.t("credits"), 28)
+	var words := Kit.wrap(T.t("credits") + (" · AdMob plugin: Poing Studios (MIT)" if Shop.ads is Shop.Google else ""), 28)
 	words.custom_minimum_size.x = 780
-	c.add_child(Kit.col([Kit.text(T.t("settings"), 64), Kit.gap(4), _slide("music"), _slide("sfx"), _flip("buzz"), _flip("calm"), _lang(), Kit.gap(8), words], 26))
+	var kids := [Kit.text(T.t("settings"), 64), Kit.gap(4), _slide("music"), _slide("sfx"), _flip("buzz"), _flip("calm"), _lang(), Kit.gap(8), words]
+	if Shop.ads is Shop.Google and Shop.ads.may_change_mind():
+		var ask := Btn.make(T.t("privacy"), "", Kit.LINEN, Vector2(560, 104), 38)
+		ask.pressed.connect(Shop.ads.change_mind)
+		kids.insert(7, Kit.row([ask]))
+	c.add_child(Kit.col(kids, 26))
 	var back := Btn.make("<", "", Kit.LINEN, Vector2(150, 150), 60)
 	back.pressed.connect(func() -> void:
 		Save.write()

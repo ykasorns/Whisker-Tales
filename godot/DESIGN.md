@@ -142,13 +142,17 @@ for a clip, see "Shop and clips".
 - Code: rules `scripts/trials.gd`, numbers `Balance.TRIALS`, state in `Save` (daily, trials, pend).
 
 # Shop and clips (YK, 2026-12-23)
-Prices, reasons and balance numbers: `MONETIZATION.md`. Only a test store exists: no real money, no real ads.
+Prices, reasons and balance numbers: `MONETIZATION.md`. Buying goes to a test store (no real money). Clips on Android come from AdMob.
 
 - Clips are always the player's choice: get up after a fall, yarn x2, one more dungeon run, away yarn x2.
 - The shop opens after the first boss. Yarn is never sold, because knitting is a draw. Outfits give no power.
 - Baskets are capped by chapters won. Every order number is kept in the save before the store is told
   it was handed over, so an order pays exactly once even if the phone dies in between.
 - Where it opens (`Shop._which`): debug builds and localhost = test store; other web hosts = no shop,
-  clip rewards free; release builds = neither. `--shop=test|web` forces one in debug builds.
+  clip rewards free; release builds = no shop, and clips only once `data/ad_ids.gd` is filled in. `--shop=test|web` forces one in debug builds.
+- On Android the clips are Google's (`scripts/google_ads.gd`); debug builds always get Google's test ads.
+  Nothing is asked before the first run is played. Consent form only at home, never over a fight.
+  Asks for G-rated, non-personalised ads. No network = no button. The game is muted under a clip.
+  `addons/google_ads/plugin.gd` leaves the ad code, INTERNET and AD_ID out of a release without ids.
 - Code: `scripts/shop.gd` (what the game asks), `scripts/test_store.gd` (stand-in for Play and ads),
   `Balance.GOODS / SKINS / CLIPS`, state in `Save`. `arena.gd` and `fight.gd` must not touch `Shop` or `Save`.

@@ -36,7 +36,7 @@ See DESIGN.md for the design. Steps below are ticked as they finish.
 - scripts/fight.gd: rules only, runs headless (step(dt), signals). scripts/arena.gd: 3D view of a Fight.
 - scripts/puppet.gd: spring animation of a model's named parts. shaders/plush.gdshader: one cloth shader.
 - scripts/ui/*: screens in code. data/balance.gd: every number. scripts/save.gd: autoload Save.
-- Exports: `. tools/env.sh; gdx_setup; gdx --headless --path . --export-release Web build/web/index.html` / `--export-debug Android build/android/whisker-tales.apk` (gdx = private HOME so YK's editor settings are untouched)
+- Exports: `. tools/env.sh; gdx_setup; gdx --headless --path . --export-release Web build/web/index.html` / `--export-debug Android build/android/whisker-tales.apk` (gdx = private HOME so YK's editor settings are untouched). Android uses Gradle: on a fresh checkout add `--install-android-build-template` once, because `android/` is not in git
 - Playtest: `bash tools/tour.sh name fresh steps...` (tests/tour.gd lists the steps) -> $S/t_name.png. Balance bots: tests/bots.gd
 
 ## Waiting for YK
@@ -62,6 +62,7 @@ See DESIGN.md for the design. Steps below are ticked as they finish.
 ## Shop and clips (YK 2026-12-23)
 - [x] shop, 3 outfits, 4 clip buttons, get-up screen, test store, unit tests, balance bots with the real cap
 - [x] bought and worn by real taps in the emulator, still there after the app was killed
-- [ ] real plugins (Play Billing, AdMob) with Google's test ads; check target API 36 first
-- [ ] YK: AdMob account, products in Play Console
+- [x] AdMob with Google's test ads, target API 36, seen in the emulator: watched, left halfway, get up in a fight, no network, European consent form
+- [ ] Play Billing (needs the products in Play Console first)
+- [ ] YK: AdMob account + ids into data/ad_ids.gd, products in Play Console
 - Committed and pushed 2026-12-23 (YK said go)

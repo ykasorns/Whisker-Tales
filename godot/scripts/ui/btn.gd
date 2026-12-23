@@ -35,6 +35,15 @@ static func make(words: String, icon_ := "", color_ := Kit.CORAL, min_ := Vector
 	return b
 
 
+## A button for one of the clip rewards: with a little film in front unless it is free.
+static func clip(how: String, words: String, icon_ := "", min_ := Vector2(640, 150), font_size := 54) -> Btn:
+	var b := make(words, icon_, Kit.SUN, min_, font_size)
+	if how == "clip":
+		b.box.add_child(Film.new())
+		b.box.move_child(b.box.get_child(-1), 0)
+	return b
+
+
 func _init() -> void:
 	for s in ["normal", "hover", "pressed", "disabled", "focus"]:
 		add_theme_stylebox_override(s, StyleBoxEmpty.new())
@@ -100,3 +109,19 @@ func _process(dt: float) -> void:
 	down_v += ((want - down) * 900.0 - down_v * 34.0) * minf(dt, 0.02)
 	down += down_v * minf(dt, 0.02)
 	_lay()
+
+
+class Film:
+	extends Control
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(84, 64)
+		size_flags_vertical = SIZE_SHRINK_CENTER
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Kit.INK
+		s.set_corner_radius_all(16)
+		draw_style_box(s, Rect2(0, 0, 84, 64))
+		draw_colored_polygon(PackedVector2Array([Vector2(32, 16), Vector2(32, 48), Vector2(60, 32)]), Color("#FFF8E8"))

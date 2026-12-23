@@ -22,6 +22,7 @@ var walked := 0.0
 var rng := RandomNumberGenerator.new()
 var top := 0.0
 var turning := false
+var spun := 0  # yarn just collected at home, may be doubled by a clip
 var quality := 0
 var slow_reads := 0
 var frames := 0
@@ -273,7 +274,14 @@ func _after() -> void:
 		return
 	hud.visible = false
 	if fight.hp <= 0.0:
-		_finish(false)
+		var how: String = Shop.offer("revive") if plan.trial == "" and not plan.stood_up else ""
+		if how == "":
+			_finish(false)
+			return
+		var f := FellScreen.new()
+		f.main = self
+		f.how = how
+		open(f)
 	elif plan.last_page():
 		_finish(true)
 	elif plan.is_treasure():
@@ -292,6 +300,20 @@ func pick() -> void:
 	var p := PatchScreen.new()
 	p.main = self
 	open(p)
+
+
+## Back on its feet, on the same page.
+func stand_up() -> void:
+	close()
+	plan.stood_up = true
+	arena.outro = ""
+	fight.stand_up()
+	hud.visible = true
+	state = "fight"
+	slow = 0.0
+	touch = -1
+	var c: Dictionary = Balance.CHAPTERS[plan.world()]
+	Sound.music(("last" if c.boss == "unraveler" else "boss") if plan.is_boss() else c.id)
 
 
 ## Adds up what the run brought home and shows it.
@@ -466,6 +488,8 @@ func _keep() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if Shop.busy:  # a clip or a payment is in front of the game
+			return
 		if state == "fight":
 			_pause()
 		elif state == "paused":

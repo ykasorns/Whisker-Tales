@@ -3,6 +3,7 @@ shader_type spatial;
 // 0 felt, .25 knit, .5 wood, .625 wound yarn, .75 glossy, 1 metal. The pattern is only light
 // and shade on top of the paint, so far away it melts into a clean colour.
 uniform vec4 tint : source_color = vec4(1.0);
+uniform vec4 dye : source_color = vec4(1.0, 1.0, 1.0, 0.0);  // yarn of another colour: a says how much
 uniform vec4 flash : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform float knit_scale = 1.0;
 uniform float knit_depth = 1.0;
@@ -59,7 +60,7 @@ void fragment() {
 	float is_yarn = step(0.58, m) * step(m, 0.67);
 	float is_gloss = step(0.68, m) * step(m, 0.87);
 	float is_metal = step(0.87, m);
-	vec3 c = COLOR.rgb * tint.rgb;
+	vec3 c = mix(COLOR.rgb, dot(COLOR.rgb, vec3(0.5, 0.4, 0.1)) * 1.9 * dye.rgb, dye.a) * tint.rgb;
 
 	if (is_knit > 0.5) {
 		float rows = UV.y * 15.0 * knit_scale;

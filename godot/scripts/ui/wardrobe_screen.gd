@@ -23,7 +23,7 @@ func build() -> void:
 	back.pressed.connect(func() -> void: main.home())
 	var c := Cloth.new(Kit.LINEN, Color("#D98A6C"), 60.0, 44)
 	c.custom_minimum_size = Vector2(980, 0)
-	c.add_child(Kit.col([head, Kit.gap(4), grid, stat], 20))
+	c.add_child(Kit.col([head, Kit.gap(4), grid, stat, odds()], 20))
 	var line := Kit.row([back, knit_btn], 40)
 	column().add_child(Kit.col([c, line], 50))
 	for slot: String in Balance.SLOTS:
@@ -41,6 +41,15 @@ func build() -> void:
 	deal([c, line], 0.1)
 
 
+## What the next piece may be, always in sight before knitting.
+static func odds() -> Control:
+	var parts := []
+	for r: Dictionary in Balance.RARITY:
+		var l := Kit.text("%s %d%%" % [T.t(r.id), r.w], 28, Color(r.color).darkened(0.28))
+		parts.append(l)
+	return Kit.col([Kit.text(T.t("odds"), 28, Kit.SOFT), Kit.row(parts, 26), Kit.text(T.t("odds_ten"), 28, Kit.SOFT)], 0)
+
+
 func _show() -> void:
 	yarn.text = str(int(Save.data.yarn))
 	var cost := Balance.knit_cost(Save.data.knits)
@@ -51,6 +60,8 @@ func _show() -> void:
 		c.refresh(picked)
 	if picked == "" and knit_btn.disabled:
 		stat.text = T.t("need_yarn")
+	elif picked == "" and Save.data.skin != "":
+		stat.text = T.t("under_skin")
 
 
 static func line_for(slot: String, r: int, lv: int) -> String:

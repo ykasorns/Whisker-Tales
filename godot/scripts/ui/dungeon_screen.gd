@@ -20,6 +20,8 @@ var less: Btn
 var more: Btn
 var go: Btn
 var sweep: Btn
+var more_runs: Control
+var one_more := {}
 
 
 func build() -> void:
@@ -68,9 +70,13 @@ func build() -> void:
 		if not got.is_empty():
 			got.swept = true
 			main.show_loot(got))
+	for how in ["clip", "free"]:
+		one_more[how] = Btn.clip(how, T.t("one_more"), "", Vector2(520, 140), 50)
+		one_more[how].pressed.connect(_one_more)
+	more_runs = Kit.row(one_more.values(), 0)
 	var card := Cloth.new(Kit.LINEN, Color("#D98A6C"), 60.0, 40)
 	card.custom_minimum_size = Vector2(980, 0)
-	card.add_child(Kit.col([Kit.text(T.t("daily_t"), 60), clock, grid, Kit.gap(2), name_, words, Kit.row([less, Kit.col([level, stars], 0), more], 30), Kit.row([a, b], 20), Kit.row([go, sweep], 28)], 12))
+	card.add_child(Kit.col([Kit.text(T.t("daily_t"), 60), clock, grid, Kit.gap(2), name_, words, Kit.row([less, Kit.col([level, stars], 0), more], 30), Kit.row([a, b], 20), Kit.row([go, sweep, more_runs], 28)], 12))
 	var back := Btn.make("<", "", Kit.LINEN, Vector2(150, 150), 60)
 	back.pressed.connect(func() -> void: main.home())
 	column(20.0).add_child(Kit.col([card, Kit.row([back])], 30))
@@ -122,6 +128,19 @@ func _show() -> void:
 	go.disabled = runs < 1 or not is_open
 	go.paint(Kit.CORAL)
 	sweep.visible = best >= 3 and runs > 0
+	var how: String = Shop.offer(picked) if runs < 1 and is_open else ""
+	for k: String in one_more:
+		one_more[k].visible = k == how
+	more_runs.visible = how != ""
+	go.visible = how == ""
+
+
+func _one_more() -> void:
+	var id := picked
+	if await Shop.claim(id) and is_inside_tree():
+		Sound.play("reveal1")
+		_pick(id)
+		Kit.pulse(cards[id], 0.12)
 
 
 class Stars:

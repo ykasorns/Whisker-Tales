@@ -9,6 +9,7 @@ var kind := ""
 var parts := {}
 var rest := {}
 var mat: ShaderMaterial
+var hat_mat: ShaderMaterial
 var body_h := 0.0
 var phase := 0.0
 var time := randf() * 9.0
@@ -57,7 +58,14 @@ func paint(part: String, tint: Color) -> void:
 	if parts.has(part):
 		var m := mat.duplicate() as ShaderMaterial
 		m.set_shader_parameter("tint", tint)
+		m.set_shader_parameter("dye", Color(1, 1, 1, 0))
 		parts[part].material_override = m
+
+
+## The whole puppet knitted from another yarn. The eyes stay as they are.
+func dye(c: Color) -> void:
+	mat.set_shader_parameter("dye", Color(c, 0.85))
+	paint("eyes", Color.WHITE)
 
 
 func wear(model: String, to := "head") -> void:
@@ -67,9 +75,12 @@ func wear(model: String, to := "head") -> void:
 		parts.erase("worn")
 	if model == "":
 		return
+	if hat_mat == null:
+		hat_mat = mat.duplicate()  # its own cloth: a dyed Mochi does not dye the hat
+		hat_mat.set_shader_parameter("dye", Color(1, 1, 1, 0))
 	var h: Node3D = (load("res://models/%s.glb" % model) as PackedScene).instantiate()
 	for m: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = mat
+		m.material_override = hat_mat
 		m.position = Vector3(-0.02, 0.36, 0.2) if model == "bow" else Vector3.ZERO
 	parts[to].add_child(h)
 	parts["worn"] = h
@@ -120,6 +131,8 @@ func tick(dt: float, v: Vector2, face: Vector2, state := "") -> void:
 	lag += lag_v * dt
 	flash = maxf(0.0, flash - dt * 7.0)
 	mat.set_shader_parameter("flash", Color(flash_color, minf(flash, 1.0) * 0.85))
+	if hat_mat:
+		hat_mat.set_shader_parameter("flash", Color(flash_color, minf(flash, 1.0) * 0.85))
 	throw_t = maxf(0.0, throw_t - dt * 4.5)
 	limp = minf(1.0, limp + dt * 3.0) if state == "lose" else 0.0
 

@@ -6,7 +6,7 @@ func ok(c: bool, what: String) -> void:
 	n += 1
 	if not c: bad += 1; print("FAIL ", what)
 func _ready() -> void:
-	_words(); _assets(); _save(); _old_save(); _knit(); _grow(); _friends(); _away(); _fight(); _zones(); _plan(); _daily(); _dungeons()
+	_words(); _assets(); _save(); _old_save(); _knit(); _grow(); _friends(); _away(); _fight(); _zones(); _plan(); _daily(); _dungeons(); _goods(); _orders(); _stand_up(); await _clips()
 	print("%d checks, %d failed" % [n, bad])
 	get_tree().quit(1 if bad else 0)
 func _words() -> void:
@@ -20,6 +20,7 @@ func _words() -> void:
 	for c: Dictionary in Balance.CHAPTERS: ok(T.W.has(c.id) and T.W.has(c.boss), "chapter words")
 	for id: String in Balance.PETS: ok(T.W.has(id) and T.W.has(id + "_d") and T.W.has(id + "_5"), "friend words " + id)
 	for id: String in Balance.SKILLS: ok(T.W.has(id) and T.W.has(id + "_d"), "skill words " + id)
+	for id: String in Balance.GOODS: ok(T.W.has("g_" + id), "shop words " + id)
 	for id: String in Balance.TRIALS: ok(T.W.has(id) and T.W.has(id + "_d") and T.W.has(id + "_go") and T.W.has("goods_" + Balance.TRIALS[id].gives), "dungeon words " + id)
 func _assets() -> void:
 	for p: String in Balance.PERKS: ok(ResourceLoader.exists("res://assets/icons/%s.png" % Balance.PERKS[p].icon), "icon " + p)
@@ -33,6 +34,7 @@ func _assets() -> void:
 		for p: String in Arena.CLOTH[id].props: ok(ResourceLoader.exists("res://models/%s.glb" % p), "prop " + p)
 	for c: Dictionary in Balance.CHAPTERS: ok(Kit.icon(c.boss) != null and Kit.icon(c.friend) != null, "faces " + c.id)
 	for id: String in Balance.TRIALS: ok(Arena.CLOTH.has(id) and Kit.icon(DungeonScreen.FACES[id]) != null and Kit.icon(DungeonScreen.ICONS[Balance.TRIALS[id].gives]) != null, "dungeon pictures " + id)
+	for id: String in Balance.SKINS: ok(Balance.GOODS.has(id) and ResourceLoader.exists("res://models/%s.glb" % Balance.SKINS[id].hat), "outfit " + id)
 func _save() -> void:
 	Save.data.yarn = 123; Save.data.gear = {"hat2": [3, 1]}; Save.data.worn = {"hat": 2}; Save.data.best[0] = 5; Save.data.quilt = {"y_quick": 2}; Save.data.friends = {"owl": 4}; Save.data.with = ["owl"]
 	Save.write(); Save.data = {}; Save.read()
@@ -45,10 +47,10 @@ func _save() -> void:
 	Save.data = Save.fresh(); Save.data.carry = 3; Save.write(); Save.read(); ok(Save.data.yarn == Balance.knit_cost(0), "the first run always pays for the first hat")
 	Save.data.knits = 0
 	Save.data.knits = 9; Save.data.yarn = 5000; Save.write(); Save.read(); var kr := RandomNumberGenerator.new(); ok(not Save.knit(kr).is_empty() and Save.data.knits == 10, "knitting works after a restart")
-	for junk in ['[]', '{"yarn":"x","gear":5,"best":[1],"won":null,"sfx":1,"friends":{"dog":2,"owl":"x"},"with":[3,"dog"],"quilt":{"zz":1},"open":99,"daily":{"day":"x","cave":[1]},"trials":{"cave":[9,"x"],"zz":[1],"vault":3},"pend":{"id":"cave"},"treats":"q"}', '']:
+	for junk in ['[]', '{"yarn":"x","gear":5,"best":[1],"won":null,"sfx":1,"friends":{"dog":2,"owl":"x"},"with":[3,"dog"],"quilt":{"zz":1},"open":99,"daily":{"day":"x","cave":[1]},"trials":{"cave":[9,"x"],"zz":[1],"vault":3},"pend":{"id":"cave"},"treats":"q","owned":{"noads":"x","zz":1},"receipts":[4],"skin":"sakura","baskets":-5,"meals":"many"}', '']:
 		for e in ["", ".old"]:
 			f = FileAccess.open(Save.PATH + e, FileAccess.WRITE); f.store_string(junk); f.close()
-		Save.read(); ok(Save.data.yarn == 0 and Save.data.gear is Dictionary and Save.data.best.size() == 10 and Save.data.won.size() == 10 and Save.data.friends.is_empty() and Save.data.with.is_empty() and Save.data.quilt.is_empty() and int(Save.data.open) <= 10, "junk save: " + junk)
+		Save.read(); ok(Save.data.yarn == 0 and Save.data.gear is Dictionary and Save.data.best.size() == 10 and Save.data.won.size() == 10 and Save.data.friends.is_empty() and Save.data.with.is_empty() and Save.data.quilt.is_empty() and int(Save.data.open) <= 10 and Save.data.owned.is_empty() and Save.data.receipts.is_empty() and Save.data.skin == "" and Save.data.baskets == 0 and Save.data.meals == 0, "junk save: " + junk)
 		Save.stats()
 func _old_save() -> void:
 	# a real version 1 file: chapter 3 won, Endless open (open = 4 back then)
@@ -190,3 +192,53 @@ func _dungeons() -> void:
 	old.yarn = 77; old.won[0] = 1; old.friends = {"chick": 3}
 	var o := FileAccess.open(Save.PATH, FileAccess.WRITE); o.store_string(JSON.stringify(old)); o.close(); Save.read()
 	ok(Save.data.yarn == 77 and Save.data.treats == 0 and Save.data.pend.is_empty() and Save.friend("chick") == 3 and Save.trial_left("cave", Save.today()) == 3 and Save.trials_open(), "an older save gets the dungeons and loses nothing")
+func _goods() -> void:
+	Save.data = Save.fresh()
+	ok(not Save.shop_open() and Save.baskets_left() == 0 and not Save.can_buy("basket_l"), "shut before the first boss"); Save.data.won[0] = 4
+	ok(Save.shop_open() and Save.baskets_left() == 1 and Save.can_buy("basket_s"), "one chapter, one basket, however often it was won")
+	for id: String in Balance.GOODS:
+		var g: Dictionary = Balance.GOODS[id]; ok(not g.has("yarn") and not g.has("xp"), "no luck and no levels for sale: " + id)
+	var s0: Dictionary = Save.stats()
+	ok(Save.deliver("a", "basket_l") and Save.data.buttons == 40 and Save.data.treats == 80 and Save.baskets_left() == 0 and not Save.can_buy("basket_s"), "a basket")
+	ok(not Save.deliver("a", "basket_l") and Save.data.buttons == 40, "the same receipt pays once"); ok(Save.deliver("b", "basket_s") and Save.data.buttons == 50 and Save.baskets_left() == 0, "paid is paid, even past the limit"); ok(not Save.deliver("c", "nothing"), "unknown goods")
+	Save.data.won[1] = 1; ok(Save.baskets_left() == 0, "the extra one counts"); Save.data.won[2] = 1; ok(Save.baskets_left() == 1, "a new chapter, a new basket")
+	ok(Save.can_buy("welcome") and Save.deliver("w", "welcome") and not Save.can_buy("welcome") and Save.data.buttons == 75 and Save.data.treats == 150, "welcome, once")
+	ok(Save.can_buy("sakura") and Save.deliver("s", "sakura") and not Save.can_buy("sakura") and Save.data.skin == "", "an outfit goes into the drawer")
+	Save.put_on("night"); ok(Save.data.skin == "", "not yours"); Save.put_on("sakura"); ok(Save.data.skin == "sakura" and Save.look().hat == "hat_sakura" and Save.look().has("friends") and Save.stats() == s0, "worn, and no stronger for it"); Save.put_on(""); ok(not Save.look().has("dye"), "and off again"); Save.put_on("sakura")
+	ok(Save.deliver("l", "lunch") and Save.data.meals == 30 and not Save.can_buy("lunch"), "thirty lunches, no second box yet")
+	var b: int = Save.data.buttons; ok(Save.eat(500) and Save.data.buttons == b + 4 and not Save.eat(500) and not Save.eat(499) and Save.eat(501), "one a day")
+	ok(Save.data.meals == 28 and Save.meal_ready(700) and Save.meal_ready(300), "days away cost nothing, a wrong clock locks nobody out")
+	for i in 28: Save.eat(1000 + i)
+	ok(Save.data.meals == 0 and Save.data.buttons == b + 120 and Save.can_buy("lunch") and not Save.eat(2000), "empty after thirty")
+	Save.write(); Save.read(); ok(Save.owns("sakura") and Save.data.skin == "sakura" and not Save.deliver("w", "welcome") and Save.data.baskets == 2 and typeof(Save.data.owned.sakura) == TYPE_INT, "all of it comes back after a restart")
+	# clips
+	Save.data.daily = {}; ok(Save.trial_left("cave", 50) == 3, "three runs")
+	for i in 3: Save.trial_enter("cave", 1, 50); Save.trial_finish("cave", 1, 0)
+	ok(Save.trial_left("cave", 50) == 0 and Save.clip_used("cave", 50) and Save.trial_left("cave", 50) == 1 and Save.trial_left("vault", 50) == 3, "one more run, only here"); ok(not Save.clip_used("cave", 50), "once a day")
+	Save.trial_enter("cave", 1, 50); Save.trial_finish("cave", 1, 0); ok(Save.trial_left("cave", 50) == 0 and Save.trial_left("cave", 51) == 3 and Save.clips_left("cave", 51) == 1, "tomorrow is a new day")
+	for i in 3: ok(Save.clip_used("revive", 51), "clip %d" % i)
+	ok(not Save.clip_used("revive", 51) and Save.clips_left("yarn", 51) == 3 and Save.trial_left("cave", 51) == 3, "every spot counts for itself")
+func _orders() -> void:
+	ok(not Shop.sells() and Shop.offer("yarn") == "" and Shop.store == null, "without a store there is no shop and no clip")
+	Save.data = Save.fresh(); Save.data.won[0] = 1; Save.data.runs = 2; Save.data.won[1] = 1
+	var st: Node = load("res://scripts/test_store.gd").new(); st.hands_off = true; Shop.add_child(st); st.book = []; Shop.store = st; st.paid.connect(Shop._on_paid); st.refused.connect(func(_i: String) -> void: Shop.busy = false)
+	Shop.buy("basket_l"); ok(Save.data.buttons == 40 and st.orders().is_empty() and not Shop.busy, "bought, handed over, used up")
+	st.says = false; Shop.buy("noads"); ok(not Save.owns("noads") and not Shop.busy, "changed their mind"); st.says = true
+	Shop.buy("noads"); ok(Save.owns("noads") and st.orders().size() == 1, "kept for good"); Shop.buy("noads"); ok(st.orders().size() == 1, "not twice")
+	st.book.append(["cut", "basket_s", false]); ok(Shop.restore() == 1 and Save.data.buttons == 50 and st.orders().size() == 1, "paid but cut off before it arrived"); st.book.append(["cut", "basket_s", false]); ok(Shop.restore() == 0 and Save.data.buttons == 50 and st.orders().size() == 1, "known already: only finished again")
+	Save.data = Save.fresh(); ok(Shop.restore() == 1 and Save.owns("noads"), "a new phone gets the ad-free tale back"); ok(Shop.offer("yarn") == "", "nothing in the very first run")
+	Save.data.runs = 1; ok(Shop.offer("yarn") == "free", "ad-free: just take it"); Save.data.owned = {}; ok(Shop.offer("yarn") == "clip", "or watch")
+func _clips() -> void:
+	var st: Node = Shop.store
+	st.says = false; ok(not await Shop.claim("yarn") and Save.clips_left("yarn", Save.today()) == 3, "closed early: nothing won, nothing used"); st.says = true
+	for i in 3: ok(await Shop.claim("yarn"), "watched")
+	ok(not await Shop.claim("yarn") and Shop.offer("yarn") == "", "three a day"); Shop.store = null; Shop.gifts = true; ok(Shop.offer("away") == "free" and not Shop.sells(), "on the web: free, and no shop"); Shop.gifts = false; st.queue_free()
+func _stand_up() -> void:
+	var p := RunPlan.new(); p.start(0, {"hp": 100.0, "damage": 10.0, "snap": 9.0, "crit": 0.0, "speed": 4.6}, false, 5); p.page = 7
+	var f := p.make_fight(); var ends := [0]; f.ended.connect(func(_w: bool) -> void: ends[0] += 1)
+	for i in 200: f.step(1.0 / 60.0)
+	f.stand_up(); ok(not f.over and ends[0] == 0, "nothing to stand up from"); var n := f.foes.size(); f.safe = 0.0; f.hurt(9999.0); p.after(f); ok(f.over and ends[0] == 1 and p.hp == 0.0, "down")
+	f.stand_up(); ok(not f.over and f.hp == 50.0 and f.safe > 1.0 and f.foes.size() == n and not f.revived, "up again with half, nine lives still unused")
+	var t := f.time
+	while not f.over and f.time < 200.0: f.autopilot(); f.step(1.0 / 60.0)
+	ok(f.over and f.time > t and ends[0] == 2, "and the fight goes on to an end")

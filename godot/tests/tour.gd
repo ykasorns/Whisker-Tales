@@ -56,10 +56,11 @@ func _ready() -> void:
 				main._page()
 			"chapter": main.begin(int(n[0]))
 			"home": main.chapter = int(n[0]); main.home()
+			"hurt": main.fight.safe = 0.0; main.fight.hurt(99999)
 			"wardrobe":
 				var w := WardrobeScreen.new(); w.main = main; main.open(w)
 			"screen":
-				var o: Screen = {"grow": GrowScreen, "friends": FriendsScreen, "contents": ContentsScreen, "dungeon": DungeonScreen}[n[0]].new(); o.main = main; main.open(o)
+				var o: Screen = {"grow": GrowScreen, "friends": FriendsScreen, "contents": ContentsScreen, "dungeon": DungeonScreen, "shop": ShopScreen, "settings": SettingsScreen}[n[0]].new(); o.main = main; main.open(o)
 			"trial": main.begin_trial(n[0], int(n[1]) if n.size() > 1 else 1)
 			"clock": main.fight.clock = float(n[0])
 			"score": main.fight.score = int(n[0])

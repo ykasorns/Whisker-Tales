@@ -15,6 +15,7 @@ var kills := 0
 var tutorial := false
 var worlds := 3  # chapters the Endless Tale walks through
 var revived := false
+var stood_up := false  # a clip put Mochi back on its feet, once a run
 var xp := 0
 var trial := ""  # a daily dungeon instead of a chapter
 var tier := 1

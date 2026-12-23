@@ -57,4 +57,11 @@ See DESIGN.md for the design. Steps below are ticked as they finish.
 - [x] rules, numbers, save state, 4 grounds, 8 models, tune "daily", dungeon_screen, loot_screen, home button, treats for friends
 - Checks: tests/test.tscn (unit), tests/same.gd (chapters unchanged), tests/trial.gd (dungeon scores), tools/career.sh with EXTRA="days=1"
 - Store pictures: `bash tools/store.sh`, then `$V tools/store_art.py`
-- NOT committed yet: ask YK. c2d6c92 is not pushed either.
+- Committed as d72b347 and pushed 2026-12-23
+
+## Shop and clips (YK 2026-12-23)
+- [x] shop, 3 outfits, 4 clip buttons, get-up screen, test store, unit tests, balance bots with the real cap
+- [x] bought and worn by real taps in the emulator, still there after the app was killed
+- [ ] real plugins (Play Billing, AdMob) with Google's test ads; check target API 36 first
+- [ ] YK: AdMob account, products in Play Console
+- Committed and pushed 2026-12-23 (YK said go)

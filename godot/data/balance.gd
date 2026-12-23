@@ -160,6 +160,29 @@ static func boss_treats(chapter: int) -> int:
 	return 3 + chapter
 
 
+## The shop. baht: the price asked of the test store; the real one comes from Google Play.
+## keep: bought once, for good. once: bought once, goods inside. basket: see baskets_max.
+## Yarn is never sold: knitting is luck, and luck is not for sale.
+const GOODS := {
+	"noads": {"baht": 149, "keep": true},
+	"welcome": {"baht": 29, "once": true, "buttons": 25, "treats": 50},
+	"sakura": {"baht": 79, "keep": true},
+	"night": {"baht": 79, "keep": true},
+	"matcha": {"baht": 79, "keep": true},
+	"lunch": {"baht": 99, "meals": 30, "buttons": 4, "treats": 8},
+	"basket_s": {"baht": 29, "basket": true, "buttons": 10, "treats": 20},
+	"basket_l": {"baht": 99, "basket": true, "buttons": 40, "treats": 80},
+}
+## Outfits: another yarn for all of Mochi, a hat, and the thread to throw. Looks only.
+const SKINS := {
+	"sakura": {"dye": "#FFA6BA", "hat": "hat_sakura", "scarf": "#FFF1E4", "yarn": "#FF8FB0"},
+	"night": {"dye": "#5B6CB8", "hat": "hat_night", "scarf": "#F3C14B", "yarn": "#FFD25E"},
+	"matcha": {"dye": "#A9CF7E", "hat": "hat_matcha", "scarf": "#FBF3DC", "yarn": "#8CC152"},
+}
+## Clips the player may ask for, times a day. In a dungeon one clip is one more run.
+const CLIPS := {"revive": 3, "yarn": 3, "away": 1, "cave": 1, "vault": 1, "meteor": 1, "picnic": 1}
+const SHOP_AFTER := 1  # the shop opens once this many chapters are sewn up
+
 const PET_MAX := 10
 const PET_STAR := 5  # here the trick grows a second part
 const SECOND_PET := 5  # friends at home before two may come along

@@ -12,6 +12,7 @@ var yarn: Label
 var buttons: Label
 var away := 0
 var away_btn: Btn
+var twice_btn: Btn
 var purse: Control
 var foot: Control
 var title: Control
@@ -29,10 +30,18 @@ func build() -> void:
 	var gear := Btn.make("", "", Kit.LINEN, Vector2(116, 104), 34)
 	gear.add_child(Sliders.new())
 	gear.pressed.connect(func() -> void: main.open(_with(SettingsScreen.new())))
-	purse = Kit.row([pill, gear], 0)
-	purse.add_child(Control.new())
-	purse.get_child(2).size_flags_horizontal = SIZE_EXPAND_FILL
-	purse.move_child(purse.get_child(2), 1)
+	var fill := Control.new()
+	fill.size_flags_horizontal = SIZE_EXPAND_FILL
+	purse = Kit.row([pill, fill, gear], 0)
+	if Shop.sells():
+		var stall := Btn.make("", "", Kit.SUN, Vector2(132, 104), 34)
+		stall.add_child(Awning.new())
+		stall.pressed.connect(func() -> void: main.open(_with(ShopScreen.new())))
+		if not Save.data.seen.has("shop") or Save.meal_ready(Save.today()):
+			_dot(stall)
+		purse.add_child(stall)
+		purse.add_child(Kit.gap(18))
+		purse.move_child(gear, -1)
 	add_child(purse)
 	title = Title.new()
 	add_child(title)
@@ -82,6 +91,8 @@ func build() -> void:
 	add_child(foot)
 
 	away = Save.away_yarn(int(Time.get_unix_time_from_system()))
+	if away == 0 and main.spun > 0:
+		_offer_away()
 	if away > 0:
 		away_btn = Btn.make("+%d" % away, "chest", Kit.LINEN, Vector2(230, 230), 46, true)
 		away_btn.tooltip_text = T.t("away")
@@ -141,6 +152,9 @@ func _place() -> void:
 	if away_btn:
 		away_btn.position = Vector2(x + 6, foot.position.y - 290.0)
 		away_btn.size = Vector2(230, 230)
+	if twice_btn:
+		twice_btn.position = Vector2(x + 6, foot.position.y - 190.0)
+		twice_btn.size = Vector2(250, 130)
 
 
 func _show() -> void:
@@ -183,8 +197,33 @@ func _collect() -> void:
 	main.arena.hero.squash_v += 6.0
 	away_btn.queue_free()
 	away_btn = null
+	main.spun = away
+	_offer_away()
+	_place()
 	_show()
 	Kit.pulse(yarn, 0.3)
+
+
+## After the basket is emptied: the same again for a clip, if the player likes.
+func _offer_away() -> void:
+	var how := Shop.offer("away")
+	if how == "" or main.spun < 12:
+		return
+	twice_btn = Btn.clip(how, "+%d" % main.spun, "yarn" if how == "free" else "", Vector2(250, 130), 46)
+	twice_btn.pressed.connect(func() -> void:
+		var n: int = main.spun
+		if n > 0 and await Shop.claim("away"):
+			main.spun = 0
+			Save.data.yarn = int(Save.data.yarn) + n
+			Save.write()
+			if is_inside_tree():
+				Sound.play("reveal2")
+				main.arena.drop_yarn(Vector3(-1.0, 0.5, 1.6), mini(n, 24))
+				twice_btn.queue_free()
+				twice_btn = null
+				_show()
+				Kit.pulse(yarn, 0.3))
+	add_child(twice_btn)
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -244,6 +283,24 @@ class Sliders:
 			var y := 31.0 + i * 17.0
 			draw_line(Vector2(34, y), Vector2(82, y), Kit.INK, 6.0, true)
 			draw_circle(Vector2([46, 70, 54][i], y), 8.5, Kit.CORAL)
+
+
+## A striped awning: the shop.
+class Awning:
+	extends Control
+
+	func _ready() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_rect(Rect2(38, 48, 56, 30), Color("#FFF8E8"))
+		draw_rect(Rect2(38, 48, 56, 30), Kit.INK, false, 5.0)
+		draw_rect(Rect2(60, 56, 14, 22), Kit.INK)
+		for i in 5:
+			var c := Kit.CORAL if i % 2 == 0 else Color("#FFF8E8")
+			draw_rect(Rect2(28 + i * 15.2, 22, 15.2, 22), c)
+			draw_circle(Vector2(35.6 + i * 15.2, 44), 7.6, c, true, -1.0, true)
+		draw_line(Vector2(26, 21), Vector2(106, 21), Kit.INK, 6.0, true)
 
 
 class Dot:

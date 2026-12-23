@@ -30,6 +30,7 @@ static func fresh() -> Dictionary:
 	return {"v": VERSION, "yarn": 0, "buttons": 0, "gear": {}, "worn": {}, "sewing": {}, "knits": 0, "open": 1, "best": _zeros(), "won": _zeros(),
 		"lv": 1, "xp": 0, "quilt": {}, "friends": {}, "with": [],
 		"treats": 0, "daily": {}, "trials": {}, "pend": {},
+		"owned": {}, "receipts": [], "skin": "", "baskets": 0, "meals": 0, "meal_day": -9,
 		"endless": 0, "runs": 0, "carry": 0, "seen": {}, "last": 0, "music": 0.7, "sfx": 0.9, "buzz": true, "calm": false, "lang": "", "auto": false}
 
 
@@ -83,6 +84,7 @@ func _upgrade(was: int) -> void:
 			else:
 				m.erase(id)
 	_mend_trials()
+	_mend_shop()
 	for id: String in data.friends.keys():
 		if not Balance.PETS.has(id):
 			data.friends.erase(id)
@@ -232,6 +234,10 @@ func look() -> Dictionary:
 	var h := worn("hat")
 	var c := worn("scarf")
 	var m := worn("mitt")
+	if data.skin != "":
+		var s: Dictionary = Balance.SKINS[data.skin].duplicate()
+		s.friends = along()
+		return s
 	return {"hat": Balance.HATS[h] if h >= 0 else "", "scarf": Balance.CLOTH[c] if c >= 0 else "#2FA6A0", "mitt": Balance.CLOTH[m] if m >= 0 else "", "friends": along()}
 
 
@@ -393,15 +399,20 @@ func trials_open() -> bool:
 ## A new day gives new runs. One day back is only a trip to another time zone;
 ## further back means the clock was wrong before, and nobody gets locked out.
 func trial_left(id: String, day: int) -> int:
-	var was := int(data.daily.get("day", -9))
-	if day > was or day < was - 1:
-		return Balance.TRIAL_RUNS
-	return maxi(0, Balance.TRIAL_RUNS - int(data.daily.get(id, 0)))
+	return maxi(0, Balance.TRIAL_RUNS + used("clip_" + id, day) - used(id, day))
+
+
+static func _new_day(was: int, day: int) -> bool:
+	return day > was or day < was - 1
+
+
+## How often something limited was used today.
+func used(id: String, day: int) -> int:
+	return 0 if _new_day(int(data.daily.get("day", -9)), day) else int(data.daily.get(id, 0))
 
 
 func _use(id: String, day: int) -> void:
-	var was := int(data.daily.get("day", -9))
-	if day > was or day < was - 1:
+	if _new_day(int(data.daily.get("day", -9)), day):
 		data.daily = {"day": day}
 	data.daily[id] = int(data.daily.get(id, 0)) + 1
 
@@ -480,6 +491,99 @@ func _mend_trials() -> void:
 		data.pend = {}
 	else:
 		data.pend = {"id": p.id, "tier": clampi(int(p.tier), 1, Balance.TRIAL_TIERS), "score": maxi(0, int(p.score))}
+
+
+# --- the shop -------------------------------------------------------------------------
+
+func shop_open() -> bool:
+	return int(data.won[Balance.SHOP_AFTER - 1]) > 0
+
+
+func owns(id: String) -> bool:
+	return int(data.owned.get(id, 0)) > 0
+
+
+## One basket for every chapter sewn up, so nobody buys their way past the book.
+func baskets_left() -> int:
+	return maxi(0, data.won.filter(func(n: int) -> bool: return n > 0).size() - int(data.baskets))
+
+
+## May the player buy this now? What is already paid for is always handed over.
+func can_buy(id: String) -> bool:
+	var g: Dictionary = Balance.GOODS[id]
+	if g.has("keep") or g.has("once"):
+		return not owns(id)
+	if g.has("meals"):
+		return int(data.meals) == 0
+	return baskets_left() > 0
+
+
+## Hands over a paid order, exactly once for every receipt. Saved before the store hears
+## about it: if the phone dies in between, the order comes back and is known.
+func deliver(receipt: String, id: String) -> bool:
+	if receipt in data.receipts or not Balance.GOODS.has(id):
+		return false
+	var g: Dictionary = Balance.GOODS[id]
+	data.receipts.append(receipt)
+	if g.has("keep") or g.has("once"):
+		data.owned[id] = 1
+	if g.has("basket"):
+		data.baskets = int(data.baskets) + 1
+	if g.has("meals"):
+		data.meals = int(data.meals) + g.meals
+	else:
+		data.buttons = int(data.buttons) + int(g.get("buttons", 0))
+		data.treats = int(data.treats) + int(g.get("treats", 0))
+	write()
+	return true
+
+
+## The lunch box counts meals, not days: a day without playing costs nothing.
+func meal_ready(day: int) -> bool:
+	return int(data.meals) > 0 and _new_day(int(data.meal_day), day)
+
+
+func eat(day: int) -> bool:
+	if not meal_ready(day):
+		return false
+	data.meals = int(data.meals) - 1
+	data.meal_day = day
+	data.buttons = int(data.buttons) + Balance.GOODS.lunch.buttons
+	data.treats = int(data.treats) + Balance.GOODS.lunch.treats
+	write()
+	return true
+
+
+func put_on(id: String) -> void:  # "" = back to Mochi's own clothes
+	if id == "" or owns(id) and Balance.SKINS.has(id):
+		data.skin = id
+		write()
+
+
+func clips_left(spot: String, day: int) -> int:
+	return maxi(0, Balance.CLIPS[spot] - used("clip_" + spot, day))
+
+
+## A clip was watched to the end (or the player owns the ad-free tale).
+func clip_used(spot: String, day: int) -> bool:
+	if clips_left(spot, day) < 1:
+		return false
+	_use("clip_" + spot, day)
+	write()
+	return true
+
+
+func _mend_shop() -> void:
+	for id: String in data.owned.keys():
+		if Balance.GOODS.has(id) and (data.owned[id] is float or data.owned[id] is int):
+			data.owned[id] = int(data.owned[id])
+		else:
+			data.owned.erase(id)
+	data.receipts = data.receipts.filter(func(r: Variant) -> bool: return r is String)
+	data.baskets = maxi(0, int(data.baskets))
+	data.meals = maxi(0, int(data.meals))
+	if data.skin != "" and not (Balance.SKINS.has(data.skin) and owns(data.skin)):
+		data.skin = ""
 
 
 # --- away -----------------------------------------------------------------------

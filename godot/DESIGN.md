@@ -124,7 +124,8 @@ Fed with treats, from the picnic dungeon and from every boss. Level 1-10; at 5 a
 One dungeon for every resource. Open after the first boss. Three runs a day in each, reset at
 the phone's midnight. The run is spent at the door; whatever was won is always paid, also when
 the player leaves early, falls, or the phone closes the game. The score is saved every 4 s, so a
-closed browser tab loses a few seconds at most. No tickets, no re-rolls, no ads.
+closed browser tab loses a few seconds at most. No tickets, no re-rolls. One more run a day in each
+for a clip, see "Shop and clips".
 
 | id | gives | used for | how it is played |
 |---|---|---|---|
@@ -137,5 +138,17 @@ closed browser tab loses a few seconds at most. No tickets, no re-rolls, no ads.
 - Three stars once = that level can be collected without playing (it still costs a run).
 - Three patches are lent for the day, the same for everyone that day, the first fits the dungeon.
 - Leaving the picnic early pays by the share of the time that was guarded.
-- Never needed: bots finish all ten chapters without dungeons (about 28-36 runs), with them in about 18-25.
+- Never needed: bots finish all ten chapters without dungeons (18-33 runs), with them in 16-20.
 - Code: rules `scripts/trials.gd`, numbers `Balance.TRIALS`, state in `Save` (daily, trials, pend).
+
+# Shop and clips (YK, 2026-12-23)
+Prices, reasons and balance numbers: `MONETIZATION.md`. Only a test store exists: no real money, no real ads.
+
+- Clips are always the player's choice: get up after a fall, yarn x2, one more dungeon run, away yarn x2.
+- The shop opens after the first boss. Yarn is never sold, because knitting is a draw. Outfits give no power.
+- Baskets are capped by chapters won. Every order number is kept in the save before the store is told
+  it was handed over, so an order pays exactly once even if the phone dies in between.
+- Where it opens (`Shop._which`): debug builds and localhost = test store; other web hosts = no shop,
+  clip rewards free; release builds = neither. `--shop=test|web` forces one in debug builds.
+- Code: `scripts/shop.gd` (what the game asks), `scripts/test_store.gd` (stand-in for Play and ads),
+  `Balance.GOODS / SKINS / CLIPS`, state in `Save`. `arena.gd` and `fight.gd` must not touch `Shop` or `Save`.

@@ -41,6 +41,11 @@ func build() -> void:
 		kids.append(tag)
 	elif not out.won:
 		kids.append(Kit.text(T.t("lose_d"), 36, Kit.SOFT))
+	var how: String = Shop.offer("yarn") if out.yarn > 0 else ""
+	if how != "":
+		var twice := Btn.clip(how, T.t("yarn_x2"), "yarn", Vector2(560, 132), 50)
+		twice.pressed.connect(_double.bind(twice))
+		kids.append(Kit.row([twice]))
 	c.add_child(Kit.col(kids, 22))
 	var go_home := Btn.make(T.t("home"), "", Kit.CORAL if out.won else Kit.LINEN, Vector2(430, 140))
 	go_home.pressed.connect(func() -> void:
@@ -56,6 +61,24 @@ func build() -> void:
 	var line := Kit.row(buttons, 40)
 	column(420.0 if out.friend == "" else 150.0).add_child(Kit.col([c, line], 54))
 	deal([c, line], 0.18)
+
+
+## The same yarn once more. What the run brought home is already safe.
+func _double(b: Btn) -> void:
+	b.disabled = true
+	var won: bool = await Shop.claim("yarn")
+	if won:
+		Save.data.yarn = int(Save.data.yarn) + int(out.yarn)
+		Save.write()
+	if not is_inside_tree():
+		return
+	if won:
+		out.yarn *= 2
+		b.get_parent().visible = false
+		Sound.play("reveal2")
+		Kit.pulse(count, 0.3)
+	else:
+		b.disabled = false
 
 
 func _process(dt: float) -> void:

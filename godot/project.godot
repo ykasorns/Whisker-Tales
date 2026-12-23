@@ -15,6 +15,7 @@ boot_splash/bg_color=Color(0.953, 0.902, 0.812, 1)
 
 Save="*res://scripts/save.gd"
 Sound="*res://scripts/sound.gd"
+Shop="*res://scripts/shop.gd"
 
 [display]
 

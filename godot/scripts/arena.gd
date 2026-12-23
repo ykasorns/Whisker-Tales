@@ -74,6 +74,8 @@ var time := 0.0
 var world: Node3D
 var font: Font
 var outro := ""
+var yarn := Color("#F0634F")  # the ball Mochi throws
+var thread_node: MeshInstance3D
 var still := false
 var home := false
 var guest: Puppet  # the chapter's boss, dozing behind Mochi at home
@@ -88,6 +90,7 @@ func _ready() -> void:
 	cam.current = true
 	add_child(cam)
 	var tm := MeshInstance3D.new()
+	thread_node = tm
 	tm.mesh = thread_mesh
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/thread.gdshader")
@@ -250,6 +253,8 @@ func show_fight(f: Fight, look := {}) -> void:
 	clear()
 	fight = f
 	outro = ""
+	yarn = Color(look.get("yarn", "#F0634F"))
+	(thread_node.material_override as ShaderMaterial).set_shader_parameter("color", yarn if look.has("yarn") else Color(0.94, 0.39, 0.32))
 	hero = Puppet.make("mochi")
 	dress(hero, look)
 	hero.yaw = PI
@@ -361,6 +366,8 @@ func _on_left(f: Fight.Foe) -> void:
 
 
 static func dress(p: Puppet, look: Dictionary) -> void:
+	if look.has("dye"):
+		p.dye(Color(look.dye))
 	p.wear(look.get("hat", ""))
 	p.paint("scarf", Color(look.get("scarf", "#2FA6A0")))
 	p.paint("scarf_end", Color(look.get("scarf", "#2FA6A0")))
@@ -513,7 +520,7 @@ func _on_died(f: Fight.Foe) -> void:
 func _on_throw(b: Fight.Ball) -> void:
 	hero.throw_t = 1.0
 	hero.squash_v += 2.5
-	var n := _model("yarn", Color("#F0634F"))
+	var n := _model("yarn", yarn)
 	n.scale = Vector3.ONE * b.size
 	ball_nodes[b] = n
 

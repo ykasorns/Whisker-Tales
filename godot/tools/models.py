@@ -386,6 +386,30 @@ def hat_crown():
     return H(s)
 
 
+# --- hats that come with the yarn outfits from the shop ---
+
+@model
+def hat_sakura():  # a beret with one big blossom
+    s = [ell([0, 1.36, -.05], (.47, .2, .44), "#F7A9BD", KNIT), ell([0, 1.1, 0], (.6, .2, .6), "#F7A9BD", cut=True), tor([0, 1.3, -.04], .37, .055, "#E57F9C", KNIT, .02), cap([-.05, 1.55, -.08], [-.05, 1.65, -.08], .035, .03, "#E57F9C", FELT)]
+    c, x, y, n = np.array([.27, 1.45, .25]), np.array([.8, .05, -.6]), np.array([-.22, .93, -.3]), np.array([.55, .37, .75])
+    for a in np.arange(5) * 2 * np.pi / 5:
+        d = x * np.sin(a) + y * np.cos(a)
+        s.append(ell(c + d * .115 + n * .02, .085, "#FFE3EA", FELT, .012))
+    return H(s + [ell(c + n * .085, .05, SUN, FELT, .004)], .02)
+
+
+@model
+def hat_night():  # a sleeping cap that hangs over one ear
+    c = lambda p: np.where((np.mod(p[:, 0:1] * .7 + p[:, 1:2], .17) < .06), rgb("#7C8FE0"), rgb("#38427F"))
+    return H([ell([0, 1.35, -.04], (.41, .27, .39), c, KNIT), ell([0, 1.1, 0], (.6, .2, .6), CREAM, cut=True), cap([.04, 1.5, -.05], [.3, 1.74, -.06], .23, .13, c, KNIT, .07), cap([.3, 1.74, -.06], [.55, 1.56, -.02], .13, .06, c, KNIT, .06), tor([0, 1.3, -.04], .38, .075, "#F3EBDD", KNIT, .02), ell([.59, 1.44, 0], .105, SUN, FELT, .01)])
+
+
+@model
+def hat_matcha():  # a cup of green tea, a little too full
+    s = [cyl([0, 1.45, -.03], .27, .17, "#F6F0DF", GLOSS, .02, None, .05, .36), cyl([0, 1.6, -.03], .3, .12, "#F6F0DF", GLOSS, .004, cut=True), cyl([0, 1.5, -.03], .3, .07, "#9CC65A", FELT, .004), tor([0, 1.61, -.03], .345, .032, "#F6F0DF", GLOSS, .01), tor([0, 1.44, -.03], .315, .022, "#6FA24A", GLOSS, .006), tor([.4, 1.45, -.03], .1, .035, "#F6F0DF", GLOSS, .02, rot(90))]
+    return H(s + [ell([-.1, 1.6, .05], (.13, .03, .1), "#F9FBE9", FELT, .02), ell([.09, 1.6, -.1], (.1, .03, .08), "#F9FBE9", FELT, .02), cap([-.02, 1.6, -.03], [.02, 1.74, -.03], .02, .02, "#5E8F3E", FELT, .02), ell([.1, 1.79, -.03], (.11, .035, .06), "#7DB34A", FELT, .02, rot(0, 0, 25))])
+
+
 @model
 def mitt():
     return [Part("mitt", [0, 0, 0], [cap([0, .1, 0], [0, .42, 0], .22, .2, WHITE, KNIT), cap([.12, .2, 0], [.33, .38, 0], .1, .095, WHITE, KNIT, .05), cyl([0, -.06, 0], .2, .1, "#F7E6CC", KNIT, .02, rd=.05)], .024)]

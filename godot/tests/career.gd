@@ -1,5 +1,5 @@
 extends Node
-# A whole playthrough on the real economy: -- --test --save=career --fresh [react=12] [seed=1] [only=N] [days=1: also plays the daily dungeons, a day for every four runs] [keep=1: writes the strength after each chapter for tests/trial.gd]
+# A whole playthrough on the real economy: -- --test --save=career --fresh [react=12] [seed=1] [only=N] [days=1: also plays the daily dungeons, a day for every four runs] [ads=1: takes every clip reward, four runs a day] [buy=1: buys everything the shop allows, 2: no baskets, 3: only the cheap things] [keep=1: writes the strength after each chapter for tests/trial.gd]
 # Plays the newest chapter until it is won, spending everything between runs like a sensible player.
 func _arg(k: String, d: int) -> int:
 	for a in OS.get_cmdline_user_args():
@@ -22,6 +22,7 @@ func _ready() -> void:
 					if n % react == 0:
 						for k in 4: f.autopilot(0.6)
 					n += 1; f.step(1.0 / 60.0)
+					if f.over and f.hp <= 0.0 and _arg("ads", 0) and not p.stood_up and Save.clip_used("revive", all / 4): p.stood_up = true; f.stand_up()
 				if not f.over: print("STUCK ch%d page %d: %s" % [c + 1, p.page + 1, f.foes.map(func(e: Fight.Foe) -> String: return e.kind + ":" + e.state)])
 				p.after(f); secs += f.time
 				if p.is_boss(): t_boss = f.time
@@ -35,8 +36,14 @@ func _ready() -> void:
 				for id in p.perk_choices(1): p.take(id)
 				p.page += 1
 			full = maxi(full, p.yarn) if won else full
-			Save.finish(p, won); _spend(rng)
-			if _arg("days", 0) and Save.trials_open() and all % 4 == 0: _day(all, react); _spend(rng)
+			Save.finish(p, won)
+			if _arg("ads", 0) and Save.clip_used("yarn", all / 4): Save.data.yarn += p.yarn
+			if _arg("buy", 0):
+				for id: String in [["welcome", "lunch", "basket_l"], ["welcome", "lunch"], ["welcome", "basket_s"]][_arg("buy", 0) - 1]:
+					if Save.shop_open() and Save.can_buy(id): Save.deliver("%s %d" % [id, all], id)
+				Save.eat(all / 4)
+			_spend(rng)
+			if _arg("days", 0) and Save.trials_open() and all % 4 == 0: _day(all / 4, react); _spend(rng)
 		total += secs
 		var s: Dictionary = Save.stats()
 		print("ch%02d tries %2d  %4.0f min  yarn %4d page %3.0fs boss %3.0fs left %2.0f%%  lv %2d hp %3.0f dmg %4.1f snap %4.1f crit %.2f friends %s died %s" % [c + 1, tries, secs / 60.0, full, t_page / maxi(1, pages), t_boss, left * 100, Save.data.lv, s.hp, s.damage, s.snap, s.crit, s.friends.map(func(d: Dictionary) -> String: return "%s%d" % [d.id, d.lv]), died])
@@ -56,7 +63,8 @@ func _trial(id: String, tier: int, sd: int, react: int) -> Fight:
 	return f
 func _day(day: int, react: int) -> void:
 	for id: String in Balance.TRIALS:
-		for i in Balance.TRIAL_RUNS:
+		for i in Balance.TRIAL_RUNS + (1 if _arg("ads", 0) else 0):
+			if i == Balance.TRIAL_RUNS: Save.clip_used(id, day)
 			var t := Save.trial_top(id)
 			if t > 1 and Save.trial_best(id, t) == 0 and i > 0: t -= 1
 			if not Save.trial_sweep(id, t, day).is_empty(): continue

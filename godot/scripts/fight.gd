@@ -380,17 +380,28 @@ func hurt(amount: float) -> void:
 		return
 	if rank("lives") > 0 and not revived:
 		revived = true
-		hp = hp_max() * 0.5
-		safe = 2.0
-		for f in foes:
-			f.push += (f.pos - hero_pos).normalized() * 8.0
-		for s in shots:
-			_drop(s)
-		hero_revived.emit()
+		_get_up()
 		return
 	hp = 0.0
 	over = true
 	ended.emit(false)
+
+
+func _get_up() -> void:
+	hp = hp_max() * 0.5
+	safe = 2.0
+	for f in foes:
+		f.push += (f.pos - hero_pos).normalized() * 8.0
+	for s in shots:
+		_drop(s)
+	hero_revived.emit()
+
+
+## Back into a fight that was already lost, where it stopped.
+func stand_up() -> void:
+	if over and hp <= 0.0:
+		over = false
+		_get_up()
 
 
 # --- the yarn ----------------------------------------------------------------
